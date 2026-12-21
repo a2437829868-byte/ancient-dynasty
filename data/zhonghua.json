@@ -267,6 +267,10 @@
     "nominal_office": "太守",
     "force": "西凉铁骑",
     "strength": 8000,
+    "hereditary": true,
+    "local_appointments": true,
+    "military_command": true,
+    "court_supervision": true,
     "threat": "西羌"
   },
   "capital_commandery": "直隶/1"

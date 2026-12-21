@@ -52,7 +52,7 @@ def districts(data):
 
 
 def controls_frontier(data, province, office):
-    """仅表达开局凉州地方实权，其他州与中央权限尚未设定。"""
+    """旧版剧本展示辅助函数，实际命令须经 Government.can 校验。"""
     frontier = data["frontier"]
     if province != frontier["province"]:
         raise NotImplementedError("其他州的治理权尚未配置")
@@ -82,7 +82,9 @@ def validate(data):
     if data["peerages"] != list("公侯伯子男") or data["above_peerages"] != "亲王":
         raise ValueError("爵序有误")
     frontier = data["frontier"]
-    if (frontier["province"] != "凉州" or frontier["strength"] != 8000
+    if (any(frontier.get(k) is not True for k in
+            ("hereditary", "local_appointments", "military_command", "court_supervision"))
+            or frontier["province"] != "凉州" or frontier["strength"] != 8000
             or frontier["governor"] == frontier["nominal_office"]
             or frontier["title"] != data["above_peerages"]):
         raise ValueError("凉州军政配置有误")

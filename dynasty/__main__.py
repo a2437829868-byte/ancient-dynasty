@@ -1,11 +1,16 @@
-from .world import Appointment, World
+from .authority import Government
+from .world import World
 
 
 def demo():
+    gov = Government()
+    gov.register("沈明远", grade=7)
+    gov.appoint("天子", "沈明远", "转运使", "雍州")
     world = World(
         {"州仓": 1000, "边仓": 100},
         {("州仓", "边仓"): 2},
-        [Appointment("沈明远", "知州（获专项授权）", frozenset({"州仓"}))],
+        government=gov,
+        locations={"州仓": "雍州", "边仓": "凉州"},
     )
     try:
         world.dispatch("沈明远", "州仓", "边仓", 300)
