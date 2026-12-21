@@ -2,7 +2,16 @@
 
 以个人为视角、家族为延续的古代文字模拟游戏。首个制度原型暂定北宋仁宗朝。重点是让官员、商人和军队争用同一批有限资源，让玩家能查明每个结果的来由。
 
-[初始架构](docs/architecture.md) · [开发路线与验收](docs/roadmap.md) · [开发日志](CHANGELOG.md)
+**[整体架构设计](docs/architecture.md)** · [工程与数据规范](docs/engineering.md) · [调粮原型](docs/prototype.md) · [开发路线与验收](docs/roadmap.md) · [开发日志](CHANGELOG.md)
+
+## 设计导航
+
+| 玩法 | 设计章节 |
+| --- | --- |
+| 人物、家族、文武官、升迁与爵位 | [人物与家族](docs/architecture.md#people) · [官僚制度](docs/architecture.md#office) |
+| 产业、经商、财政与技术扩散 | [经济与财政](docs/architecture.md#economy) · [科技](docs/architecture.md#tech) |
+| 后勤、兵权、党争与皇位争夺 | [战争](docs/architecture.md#war) · [政治与继承](docs/architecture.md#court) |
+| 信息差、NPC、操作方式与验收 | [自主决策](docs/architecture.md#ai) · [文字界面](docs/architecture.md#ui) · [旱灾推演](docs/architecture.md#scenario) |
 
 ## 从一笔调粮开始
 
