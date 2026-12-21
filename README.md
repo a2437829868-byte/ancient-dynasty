@@ -4,6 +4,10 @@
 
 **[中华帝国开局设定](docs/empire.md)** · **[整体架构设计](docs/architecture.md)** · [工程与数据规范](docs/engineering.md) · [调粮原型](docs/prototype.md) · [开发路线与验收](docs/roadmap.md) · [开发日志](CHANGELOG.md)
 
+## [中华帝国军制大纲](docs/military.md)
+
+已批准的设计涵盖 90 万常备军、150 万府兵、[十三州驻军](docs/military.md#map)、[军饷与军费](docs/military.md#pay)和[军事权限](docs/military.md#command)。部队与军费尚未接入运行时。
+
 ## 官制与实际权力
 
 [官制表](docs/offices.md) · [判权、俸禄与调用示例](docs/government.md) · [SQLite 数据库](data/offices.db) · [职权配置](data/offices.csv)
