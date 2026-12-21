@@ -13,6 +13,15 @@
 | 后勤、兵权、党争与皇位争夺 | [战争](docs/architecture.md#war) · [政治与继承](docs/architecture.md#court) |
 | 信息差、NPC、操作方式与验收 | [自主决策](docs/architecture.md#ai) · [文字界面](docs/architecture.md#ui) · [旱灾推演](docs/architecture.md#scenario) |
 
+## [十三州 · 143 郡完整地理与产出表](docs/gazetteer.md)
+
+[郡级数据 CSV](data/commanderies.csv) · [数据口径与调用说明](docs/atlas.md)
+
+~~~sh
+python -m dynasty.atlas --area 京兆郡
+python -m dynasty.atlas --product 马 --province 凉州
+~~~
+
 ## 查看十三州开局
 
 运行 `python -m dynasty.scenario` 查看首都、人口、各州物产与西凉军政安排。[剧本数据](data/zhonghua.json)与下方调粮示例独立运行。
@@ -28,7 +37,7 @@ python -m unittest discover -s tests -v
 
 第 0 日，州仓有粮 1000 石，边仓有粮 100 石。持有州仓调粮授权的官员发运 300 石。第 1 日这批粮仍在途中，第 2 日才可供边仓使用。试着在 `dynasty/__main__.py` 中改变调粮数或授权范围，观察拒绝原因。
 
-当前版本为 0.0.2，提供架空开局数据、离线调粮示例和规则测试。数据均为演示值，尚无交互界面、存档或完整朝代剧本。
+当前版本为 0.0.3，提供架空开局数据、离线调粮示例和规则测试。数据均为演示值，尚无交互界面、存档或完整朝代剧本。
 
 ## 开发约定
 
