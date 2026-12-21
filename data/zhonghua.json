@@ -1,0 +1,272 @@
+{
+  "name": "中华帝国",
+  "capital": "长安",
+  "capital_province": "直隶",
+  "imperial_surname": "周",
+  "exams": true,
+  "levels": [
+    "州",
+    "郡",
+    "县",
+    "乡"
+  ],
+  "grades": [
+    "正一品",
+    "从一品",
+    "正二品",
+    "从二品",
+    "正三品",
+    "从三品",
+    "正四品",
+    "从四品",
+    "正五品",
+    "从五品",
+    "正六品",
+    "从六品",
+    "正七品",
+    "从七品",
+    "正八品",
+    "从八品",
+    "正九品",
+    "从九品"
+  ],
+  "peerages": [
+    "公",
+    "侯",
+    "伯",
+    "子",
+    "男"
+  ],
+  "above_peerages": "亲王",
+  "counties_per_commandery": 10,
+  "townships_per_county": 10,
+  "provinces": [
+    {
+      "name": "直隶",
+      "region": "长安京畿、渭河中游",
+      "population": 12000000,
+      "commanderies": 8,
+      "resources": [
+        "麦",
+        "粟",
+        "麻",
+        "木材"
+      ]
+    },
+    {
+      "name": "豫州",
+      "region": "颍汝、淮北平原",
+      "population": 18000000,
+      "commanderies": 15,
+      "resources": [
+        "麦",
+        "粟",
+        "大豆",
+        "桑蚕"
+      ]
+    },
+    {
+      "name": "兖州",
+      "region": "济水、濮水沿岸",
+      "population": 15000000,
+      "commanderies": 12,
+      "resources": [
+        "粟",
+        "麦",
+        "麻",
+        "桑蚕"
+      ]
+    },
+    {
+      "name": "雍州",
+      "region": "渭河上游、陇山及北地",
+      "population": 8000000,
+      "commanderies": 9,
+      "resources": [
+        "马",
+        "牛",
+        "羊",
+        "粟"
+      ]
+    },
+    {
+      "name": "凉州",
+      "region": "河西走廊、河湟谷地",
+      "population": 4000000,
+      "commanderies": 8,
+      "resources": [
+        "马",
+        "羊",
+        "牧草",
+        "麦"
+      ]
+    },
+    {
+      "name": "冀州",
+      "region": "太行山东麓、河北平原",
+      "population": 17000000,
+      "commanderies": 14,
+      "resources": [
+        "粟",
+        "麦",
+        "铁矿",
+        "麻"
+      ]
+    },
+    {
+      "name": "青州",
+      "region": "齐地、胶东沿海",
+      "population": 13000000,
+      "commanderies": 11,
+      "resources": [
+        "海盐",
+        "鱼",
+        "桑蚕",
+        "麦"
+      ]
+    },
+    {
+      "name": "徐州",
+      "region": "泗水、淮河下游",
+      "population": 11000000,
+      "commanderies": 10,
+      "resources": [
+        "麦",
+        "稻",
+        "鱼",
+        "海盐"
+      ]
+    },
+    {
+      "name": "并州",
+      "region": "汾河谷地、雁门",
+      "population": 6000000,
+      "commanderies": 8,
+      "resources": [
+        "铁矿",
+        "羊",
+        "马",
+        "粟"
+      ]
+    },
+    {
+      "name": "幽州",
+      "region": "燕山南北、渤海北岸",
+      "population": 7000000,
+      "commanderies": 9,
+      "resources": [
+        "马",
+        "牛",
+        "鱼",
+        "海盐"
+      ]
+    },
+    {
+      "name": "荆州",
+      "region": "江汉平原、洞庭湖区",
+      "population": 14000000,
+      "commanderies": 13,
+      "resources": [
+        "稻",
+        "鱼",
+        "漆",
+        "木材"
+      ]
+    },
+    {
+      "name": "扬州",
+      "region": "江淮、江东与吴越",
+      "population": 13000000,
+      "commanderies": 14,
+      "resources": [
+        "稻",
+        "鱼",
+        "海盐",
+        "铜矿"
+      ]
+    },
+    {
+      "name": "益州",
+      "region": "成都平原、巴蜀山地",
+      "population": 12000000,
+      "commanderies": 12,
+      "resources": [
+        "稻",
+        "井盐",
+        "桑蚕",
+        "木材"
+      ]
+    }
+  ],
+  "fiefs": [
+    {
+      "id": "豫州/3",
+      "house": "军功世家"
+    },
+    {
+      "id": "冀州/6",
+      "house": "军功世家"
+    },
+    {
+      "id": "荆州/4",
+      "house": "军功世家"
+    },
+    {
+      "id": "兖州/2/4",
+      "house": "军功世家"
+    },
+    {
+      "id": "雍州/2/3",
+      "house": "其他"
+    },
+    {
+      "id": "徐州/4/7",
+      "house": "军功世家"
+    },
+    {
+      "id": "青州/5/2",
+      "house": "军功世家"
+    },
+    {
+      "id": "并州/3/6",
+      "house": "军功世家"
+    },
+    {
+      "id": "幽州/4/8",
+      "house": "军功世家"
+    },
+    {
+      "id": "扬州/6/5",
+      "house": "其他"
+    },
+    {
+      "id": "益州/5/9",
+      "house": "军功世家"
+    },
+    {
+      "id": "豫州/8/2",
+      "house": "军功世家"
+    },
+    {
+      "id": "冀州/7/1",
+      "house": "军功世家"
+    },
+    {
+      "id": "荆州/9/3",
+      "house": "军功世家"
+    },
+    {
+      "id": "兖州/6/2",
+      "house": "其他"
+    }
+  ],
+  "frontier": {
+    "province": "凉州",
+    "governor": "西凉王",
+    "title": "亲王",
+    "nominal_office": "太守",
+    "force": "西凉铁骑",
+    "strength": 8000,
+    "threat": "西羌"
+  }
+}

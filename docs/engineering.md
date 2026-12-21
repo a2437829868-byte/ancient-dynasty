@@ -2,7 +2,7 @@
 
 [整体架构](architecture.md) · [原型边界](prototype.md) · [验收路线](roadmap.md)
 
-本页描述目标接口。当前可执行文件只有 dynasty 包和 tests 中的调粮测试。按实际需求拆包，不提前引入空服务。
+本页描述目标接口。当前提供中华帝国剧本加载、独立调粮示例及对应测试。按实际需求拆包，不提前引入空服务。
 
 ## 一、技术路线与目录
 
@@ -30,7 +30,8 @@ dynasty/
   storage/          快照、迁移、只读投影
   api/              查询与命令适配
 data/
-  dynasties/song/   分期制度与史源
+  zhonghua.json     已实现的开局配置
+  dynasties/zhonghua/   分期制度与史源
   scenarios/        开局和复现场景
   goods/ recipes/ technologies/  商品、配方、技术
 frontend/           可选文字界面

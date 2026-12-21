@@ -1,8 +1,8 @@
 # 庙堂与江湖 · Ancient Dynasty
 
-以个人为视角、家族为延续的古代文字模拟游戏。首个制度原型暂定北宋仁宗朝。重点是让官员、商人和军队争用同一批有限资源，让玩家能查明每个结果的来由。
+以个人为视角、家族为延续的古代文字模拟游戏。世界设定为架空的中华帝国，定都直隶长安，天子姓周。十三州共一亿五千万人，西凉王领八千铁骑守边。重点是让官员、商人和军队争用同一批有限资源，让玩家能查明每个结果的来由。
 
-**[整体架构设计](docs/architecture.md)** · [工程与数据规范](docs/engineering.md) · [调粮原型](docs/prototype.md) · [开发路线与验收](docs/roadmap.md) · [开发日志](CHANGELOG.md)
+**[中华帝国开局设定](docs/empire.md)** · **[整体架构设计](docs/architecture.md)** · [工程与数据规范](docs/engineering.md) · [调粮原型](docs/prototype.md) · [开发路线与验收](docs/roadmap.md) · [开发日志](CHANGELOG.md)
 
 ## 设计导航
 
@@ -12,6 +12,10 @@
 | 产业、经商、财政与技术扩散 | [经济与财政](docs/architecture.md#economy) · [科技](docs/architecture.md#tech) |
 | 后勤、兵权、党争与皇位争夺 | [战争](docs/architecture.md#war) · [政治与继承](docs/architecture.md#court) |
 | 信息差、NPC、操作方式与验收 | [自主决策](docs/architecture.md#ai) · [文字界面](docs/architecture.md#ui) · [旱灾推演](docs/architecture.md#scenario) |
+
+## 查看十三州开局
+
+运行 `python -m dynasty.scenario` 查看首都、人口、各州物产与西凉军政安排。[剧本数据](data/zhonghua.json)与下方调粮示例独立运行。
 
 ## 从一笔调粮开始
 
@@ -24,7 +28,7 @@ python -m unittest discover -s tests -v
 
 第 0 日，州仓有粮 1000 石，边仓有粮 100 石。持有州仓调粮授权的官员发运 300 石。第 1 日这批粮仍在途中，第 2 日才可供边仓使用。试着在 `dynasty/__main__.py` 中改变调粮数或授权范围，观察拒绝原因。
 
-当前版本为 0.0.1，只有离线模拟示例和规则测试。数据均为演示值，尚无交互界面、存档或完整朝代剧本。
+当前版本为 0.0.2，提供架空开局数据、离线调粮示例和规则测试。数据均为演示值，尚无交互界面、存档或完整朝代剧本。
 
 ## 开发约定
 
