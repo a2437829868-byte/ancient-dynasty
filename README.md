@@ -6,7 +6,16 @@
 
 ## [中华帝国军制大纲](docs/military.md)
 
-已批准的设计涵盖 90 万常备军、150 万府兵、[十三州驻军](docs/military.md#map)、[军饷与军费](docs/military.md#pay)和[军事权限](docs/military.md#command)。部队与军费尚未接入运行时。
+已批准的设计涵盖 90 万常备军、150 万府兵、[十三州驻军](docs/military.md#map)、[军饷与军费](docs/military.md#pay)和[军事权限](docs/military.md#command)。军籍、兵权、动员与军费试算已可调用。
+
+[军制数据库](data/military.db) · [配置](data/military.json) · [接口、数据字典和示例](docs/military-api.md)
+
+~~~sh
+python -m dynasty.military --province 全国
+python -m dynasty.military --area 武威郡
+python -m dynasty.military --unit 西凉铁骑
+python -m dynasty.military --needs
+~~~
 
 ## 官制与实际权力
 
@@ -53,7 +62,7 @@ python -m unittest discover -s tests -v
 
 第 0 日，州仓有粮 1000 石，边仓有粮 100 石。持有州仓调粮授权的官员发运 300 石。第 1 日这批粮仍在途中，第 2 日才可供边仓使用。试着在 `dynasty/__main__.py` 中改变调粮数或授权范围，观察拒绝原因。
 
-当前版本为 0.0.4，提供官制数据库、运行时授权、待遇试算、开局数据和调粮示例。数据均为演示值，尚无交互界面、存档或完整朝代剧本。
+当前版本为 0.0.5，提供军籍、军令和府兵动员、官制数据库、运行时授权、待遇试算、开局数据和调粮示例。数据均为演示值，尚无交互界面、存档或完整朝代剧本。
 
 ## 开发约定
 

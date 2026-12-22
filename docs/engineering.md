@@ -2,7 +2,11 @@
 
 [整体架构](architecture.md) · [原型边界](prototype.md) · [验收路线](roadmap.md)
 
-本页描述目标接口。当前提供中华帝国剧本加载、[SQLite 官制模板、运行时权限和待遇接口](government.md)、官职授权调粮与对应测试。按实际需求拆包，不提前引入空服务。
+本页描述目标接口。当前提供中华帝国剧本加载、[SQLite 官制模板、运行时权限和待遇接口](government.md)、官职授权调粮、[军籍、兵权与动员](military-api.md)和对应测试。按实际需求拆包，不提前引入空服务。
+
+## 军籍与官制的连接边界
+
+每个 Government 只绑定一个 Military。两份 SQLite 模板分别复制到内存，政府时钟和有效任命供军令实时读取。静态兵种、待遇与州郡资源来自构建时快照。变更官制先重建 offices.db，再运行 python -m dynasty.muster。开局强度以 battalion 为唯一来源，军令占用由 assigned 与尚未结令的 orders 联查，数据库触发器拒绝一营多占。调发、营关联、敕令核销在同一军籍事务提交。
 
 ## 一、技术路线与目录
 
@@ -10,6 +14,8 @@
 
 ~~~text
 dynasty/
+  muster.py         从州郡、官制、军制配置构建军籍模板
+  military.py       查询、薪饷、兵权预检、敕令、军令占用和府兵动员
   bureaucracy.py    生成 SQLite 静态官制模板
   authority.py      运行时任免、节制、继承、判权与待遇
   offices.py        查询官署、权项、履历与生成官制表

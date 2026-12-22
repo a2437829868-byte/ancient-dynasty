@@ -29,6 +29,7 @@ class Government:
         data = load()
         self.levels = {d.key: d.level for d in districts(data)}
         self.levels["全国"] = "朝"
+        self.military_scopes = {}
         for unit in units:
             if not unit.startswith("军/") or unit in self.levels:
                 raise ValueError("军队编号应为军/编号")
@@ -118,6 +119,9 @@ class Government:
         if office["id"] in (CROWN, KING):
             raise PermissionError("君位与王爵不走普通任免")
         if self.can(issuer, "任免百官", "全国"):
+            return
+        if (office["scope"] == "军" and area in self.military_scopes
+                and self.can(issuer, "任免地方官", self.military_scopes[area])):
             return
         if (office["scope"] not in ("州","郡","县","乡","凉州")
                 or not self.can(issuer, "任免地方官", area)):
