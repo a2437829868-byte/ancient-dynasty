@@ -10,6 +10,7 @@ from .endowment import SHI
 from .family import Family
 from .genealogy import Genealogy
 from .military import Military
+from .names import woman_name
 from .social import Society
 
 KING = "P0023"
@@ -55,9 +56,12 @@ def part(total, month):
 
 
 class Reign:
-    def __init__(self, seed=617, *, legacy=False):
+    def __init__(self, seed=617, *, legacy=False, names_version=2):
         if type(seed) is not int or not 0 <= seed <= 99999999:
             raise ValueError("种子须为零至八位正整数")
+        if type(names_version) is not int or names_version not in (1, 2):
+            raise ValueError("姓名规则版本无效")
+        self.names_version = names_version
         self.seed = seed
         self.rng = Random(seed)
         self.emperor = EMPEROR
@@ -140,10 +144,24 @@ class Reign:
             self.start_society()
 
     def start_society(self):
+        if self.names_version == 2:
+            self._name_women()
         self.social_start = len(self.actions)
         self.social = Society(self)
         self.genealogy = Genealogy(self.people, royal=True)
         self.family = Family(self)
+
+    def _name_women(self):
+        occupied = {p["name"] for p in self.people.values()}
+        for actor,p in sorted(self.people.items()):
+            if p["sex"] != "女":
+                continue
+            old = p["name"]
+            name = woman_name(old[0], self.seed, actor, occupied)
+            occupied.add(name)
+            p["name"] = name
+            self.aliases.pop(old, None)
+            self.aliases[name] = actor
 
     def upgrade(self):
         self.migration = len(self.actions)

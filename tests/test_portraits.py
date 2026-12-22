@@ -17,7 +17,7 @@ class PortraitTests(unittest.TestCase):
                 self.assertEqual(sum(bool(person["portrait"]) for person in public.values()), 27)
                 for key, spec in PORTRAITS.items():
                     person = public[key]
-                    self.assertEqual((person["name"], person["sex"]), (spec["name"], spec["sex"]))
+                    self.assertEqual((person["name"], person["sex"]), (spec.get("revised_name", spec["name"]), spec["sex"]))
                     filename, mime = STATIC[person["portrait"]]
                     asset = (ROOT / filename).read_bytes()
                     self.assertEqual((asset[:4], asset[8:12], mime), (b"RIFF", b"WEBP", "image/webp"))

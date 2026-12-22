@@ -85,7 +85,7 @@ class GenealogyTests(unittest.TestCase):
             self.assertFalse(session.profile(KING, "")["genealogy"]["ancestors"])
             ordinary = next(k for k, p in session.game.people.items() if p["kind"] != "宗室")
             self.assertFalse(session.profile(ordinary, "")["genealogy"]["memberships"])
-            with closing(Reign()) as continuous:
+            with closing(Reign(names_version=1)) as continuous:
                 continuous.act(actions[0])
                 self.assertEqual(continuous.state(), session.game.state())
                 self.assertEqual(continuous.genealogy.profile(KING, 1, EMPEROR),

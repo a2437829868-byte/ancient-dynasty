@@ -29,15 +29,16 @@ for _actor in PORTRAITS:
 
 def portrait_url(actor, person, seed):
     art = PORTRAITS.get(actor)
-    if not art or art["name"] != person["name"] or art["sex"] != person["sex"]:
+    if not art or person["name"] not in (art["name"], art.get("revised_name", art["name"])) or art["sex"] != person["sex"]:
         return None
     if art["default_seed_only"] and seed != 617:
         return None
     return f"/portraits/{actor}.webp"
 
 
-def fingerprint(legacy=False, previous=False):
-    h = hashlib.sha256(b"reign-1" if legacy else b"reign-3" if previous else b"reign-4")
+def fingerprint(legacy=False, previous=False, previous_family=False):
+    salt = b"reign-1" if legacy else b"reign-3" if previous else b"reign-4" if previous_family else b"reign-5"
+    h = hashlib.sha256(salt)
     files = ["offices.db", "military.db", "economy.db", "zhonghua.json"]
     if not legacy:
         files.append("characters.db")
@@ -81,6 +82,7 @@ class Session:
                     "version": self.version,
                     "day": self.game.g.day,
                     "seed": self.game.seed,
+                    "names_version": self.game.names_version,
                     "actions": self.game.actions,
                     "migration": self.game.migration,
                     "social_start": self.game.social_start,
@@ -94,7 +96,7 @@ class Session:
     def read(self, slot):
         data = json.loads(self.source(slot).read_text(encoding="utf8"))
         old = data["version"] == fingerprint(legacy=True)
-        if not old and data["version"] not in (self.version, fingerprint(previous=True), V2):
+        if not old and data["version"] not in (self.version, fingerprint(previous=True), fingerprint(previous_family=True), V2):
             raise ValueError("开局模板或版本不同")
         count = len(data["actions"]) if old else data.get("migration", 0)
         if not 0 <= count <= len(data["actions"]):
@@ -102,7 +104,8 @@ class Session:
         start = len(data["actions"]) if old or data["version"] == V2 else data.get("social_start", 0)
         if not count <= start <= len(data["actions"]):
             raise ValueError("关系库迁移点无效")
-        game = Reign(data["seed"], legacy=bool(start))
+        names_version = data["names_version"] if data["version"] == self.version else 1
+        game = Reign(data["seed"], legacy=bool(start), names_version=names_version)
         if start and not count:
             game.upgrade()
         try:

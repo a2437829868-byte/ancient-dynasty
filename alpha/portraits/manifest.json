@@ -102,17 +102,20 @@
   "P0172": {
     "name": "周知平",
     "sex": "女",
-    "default_seed_only": true
+    "default_seed_only": true,
+    "revised_name": "周若蘅"
   },
   "P0177": {
     "name": "周行宁",
     "sex": "女",
-    "default_seed_only": true
+    "default_seed_only": true,
+    "revised_name": "周文秀"
   },
   "P0183": {
     "name": "周元之",
     "sex": "女",
-    "default_seed_only": true
+    "default_seed_only": true,
+    "revised_name": "周香兰"
   },
   "P0189": {
     "name": "顾元济",
@@ -122,16 +125,19 @@
   "P0190": {
     "name": "王知文",
     "sex": "女",
-    "default_seed_only": true
+    "default_seed_only": true,
+    "revised_name": "王采桑"
   },
   "P0199": {
     "name": "陈景修",
     "sex": "女",
-    "default_seed_only": true
+    "default_seed_only": true,
+    "revised_name": "陈兰因"
   },
   "P0203": {
     "name": "裴玄峻",
     "sex": "女",
-    "default_seed_only": true
+    "default_seed_only": true,
+    "revised_name": "裴湘君"
   }
 }

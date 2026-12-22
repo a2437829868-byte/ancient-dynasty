@@ -2,6 +2,8 @@
 
 from random import Random
 
+from .names import woman_name
+
 ADULT = 18
 GESTATION = 280
 OPERATIONS = ("婚姻", "出生", "收养", "监护")
@@ -177,6 +179,24 @@ class Family:
             child = "N" + key[1:]
             name = father["name"][0] + rng.choice("宜允清定宁嘉谦瑞明") + rng.choice("宁之和安礼远瑜信平")
             sex = rng.choice(("男", "女"))
+            if self.game.names_version == 2:
+                occupied = {v["name"] for v in self.game.people.values()}
+                if sex == "女":
+                    name = woman_name(father["name"][0], self.game.seed, child, occupied | {name})
+                elif name in occupied:
+                    spare = [father["name"][0] + a + b for a in "宜允清定宁嘉谦瑞明"
+                             for b in "宁之和安礼远瑜信平"
+                             if father["name"][0] + a + b not in occupied]
+                    if spare:
+                        name = rng.choice(spare)
+                    else:
+                        spare = [father["name"][0] + t + a + b
+                                 for t in "季仲伯叔" for a in "宜允清定宁嘉谦瑞明"
+                                 for b in "宁之和安礼远瑜信平"
+                                 if father["name"][0] + t + a + b not in occupied]
+                        if not spare:
+                            raise ValueError("此姓可用男名已尽")
+                        name = rng.choice(spare)
             self.game.spawn_child(child, name, sex, father["home"])
             self.book.register(child)
             for i in (actor, other):
