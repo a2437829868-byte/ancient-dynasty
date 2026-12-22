@@ -193,7 +193,13 @@ def build(db):
     schema(db)
     game = Reign(legacy=True)
     try:
-        Characters(game, db).export(db)
+        from .social import Society
+        from .social_data import schema as social_schema
+
+        game.characters = Characters(game, db)
+        game.characters.export(db)
+        social_schema(db)
+        Society(game, db)
         if db.execute("PRAGMA foreign_key_check").fetchone():
             raise ValueError("人物库引用失效")
     finally:

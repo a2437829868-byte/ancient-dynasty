@@ -8,6 +8,8 @@
 
 Windows 双击 [start-alpha.cmd](start-alpha.cmd) 或运行 `python -m dynasty.alpha`。进入十三州舆图，批阅奏折、任免文武官员、调节税制与查看月报。需要 Python 3.11。本机独立存档，支持按日、旬、月和自动推进。
 
+[第二阶段 · 君臣关系、恩赏与情报](docs/society.md) · [御前交互截图](alpha/society.png)
+
 [人物属性与任务判定](docs/characters.md) · [人物档案截图](alpha/characters.png) · [查看界面](alpha/preview.png) · [玩法与数据口径](docs/alpha.md)
 
 ### [试玩《十三州春荒》](demo/index.html)

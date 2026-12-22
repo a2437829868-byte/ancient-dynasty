@@ -8,6 +8,7 @@ from .demo import snapshot
 from .economy import Economy
 from .endowment import SHI
 from .military import Military
+from .social import Society
 
 KING = "P0023"
 EMPEROR = "P0001"
@@ -61,6 +62,8 @@ class Reign:
         self.characters = None
         self.month_hours = 0
         self.migration = 0
+        self.social = None
+        self.social_start = 0
         self.aliases = {}
         self.e = Economy(Military(Government(crown_actor=EMPEROR, king_actor=KING)))
         self.g = self.e.gov
@@ -130,6 +133,11 @@ class Reign:
         self.g.db.commit()
         if not legacy:
             self.upgrade()
+            self.start_society()
+
+    def start_society(self):
+        self.social_start = len(self.actions)
+        self.social = Society(self)
 
     def upgrade(self):
         self.migration = len(self.actions)
@@ -137,6 +145,13 @@ class Reign:
 
     def vacate(self, actor, cause):
         p = self.people[actor]
+        if self.social:
+            if p["post"]:
+                self.social.retire(actor, None, p["post"])
+            if actor != EMPEROR:
+                self.social.record_event(
+                    "身故", actor, EMPEROR, f"讣告/{actor}", cause, delay=self.social.delay(actor)
+                )
         if p["post"]:
             post = self.posts[p["post"]]
             self.characters.duty_hours.pop(p["post"], None)
@@ -152,6 +167,8 @@ class Reign:
             self.log("天子驾崩，本局结束。可读取存档或另开新局。")
 
     def close(self):
+        if self.social:
+            self.social.db.close()
         for db in (self.e.db, self.m.db, self.g.db):
             db.close()
 
@@ -363,17 +380,28 @@ class Reign:
                 self.characters.retire(seat, old["id"])
             old["post"] = None
             old["career"].append(date(self.g.day) + "　卸任" + post["label"])
-            old["loyal"] = clamp(old["loyal"] - 8)
+            if self.social:
+                self.social.retire(old["id"], actor, seat)
+                self.social.incident(old["id"], "被迫卸任" if new else "无故罢官", seat)
+            else:
+                old["loyal"] = clamp(old["loyal"] - 8)
             self._pay(old["id"])
             if self.characters:
                 self.characters.assign(old["id"])
         if new:
             new["post"] = seat
             new["career"].append(date(self.g.day) + "　授" + post["label"])
-            new["loyal"] = clamp(new["loyal"] + 5)
+            if not self.social:
+                new["loyal"] = clamp(new["loyal"] + 5)
             self._pay(actor)
             if self.characters:
                 self.characters.assign(actor)
+            if self.social:
+                self.social.assign(seat, actor)
+                self.social.incident(actor, "授职", seat)
+                for key, kind, _, _, _, a, b in self.social.pending(actor):
+                    if kind == "许官" and a == EMPEROR and b == actor:
+                        self.social.settle(key, "履行", seat)
         self.log(
             post["label"]
             + "　"
@@ -397,7 +425,11 @@ class Reign:
         self.g.db.execute("UPDATE person SET grade_no=? WHERE id=?", (p["grade"], actor))
         self.g.db.commit()
         self._pay(actor)
-        p.update(last=self.g.day, loyal=clamp(p["loyal"] + 6))
+        p["last"] = self.g.day
+        if self.social:
+            self.social.incident(actor, "正常晋升", self.grades[p["grade"]])
+        else:
+            p["loyal"] = clamp(p["loyal"] + 6)
         text = p["name"] + "晋官资至" + self.grades[p["grade"]] + "，原差遣不变。"
         p["career"].append(date(self.g.day) + "　" + text)
         self.log(text)
@@ -491,7 +523,15 @@ class Reign:
         self.power = clamp(self.power + power)
         if r["author"] and self.people[r["author"]].get("alive", True):
             a = self.people[r["author"]]
-            a["loyal"] = clamp(a["loyal"] + loyal)
+            if self.social:
+                self.social.incident(
+                    a["id"],
+                    "拨付军资" if transfer else "支持奏议" if loyal >= 0 else "驳回奏议",
+                    r["title"] + " · " + text,
+                    transfer,
+                )
+            else:
+                a["loyal"] = clamp(a["loyal"] + loyal)
         self.pending.remove(r)
         self.log(f"御批 · {r['area']}《{r['title']}》{text}，国库支出 {cost:,} 贯。")
 
@@ -619,9 +659,13 @@ class Reign:
             for a in self.people.values():
                 if not self.characters:
                     a["age"] += 1
-                if a["post"] and a["id"] != EMPEROR:
+                if not self.social and a["post"] and a["id"] != EMPEROR:
                     a["loyal"] = clamp(a["loyal"] + (self.power - a["ambition"]) // 20 - 1)
-            self.log("岁终考课 · 官员年岁与忠诚已更新。")
+            self.log(
+                "岁终考课 · 忠附按已获知的经历结算。"
+                if self.social
+                else "岁终考课 · 官员年岁与忠诚已更新。"
+            )
 
         if self.characters:
             self.characters.duty_hours.clear()
@@ -648,6 +692,8 @@ class Reign:
                 while self.g.day < nxt:
                     self.g.advance_to(self.g.day + 1)
                     self.characters.tick(self.g.day, m, self.g.day == first(m + 1))
+                    if self.social:
+                        self.social.tick()
                     if self.characters.ended:
                         return
             else:
@@ -669,7 +715,9 @@ class Reign:
         charge = self.characters and kind not in ("advance", "schedule")
         if charge:
             self.characters.check_time(EMPEROR, 1)
-        if kind == "schedule":
+        if kind == "social" and self.social:
+            self.social.command(action)
+        elif kind == "schedule":
             self.characters.schedule(action["actor"], action["plan"])
             self.log(self.people[action["actor"]]["name"] + " 调整每日安排。")
         elif kind == "advance":
@@ -709,7 +757,10 @@ class Reign:
             right = action["right"]
             if type(action["enabled"]) is not bool:
                 raise ValueError("节制状态无效")
+            before = right in self.g.powers(KING, "凉州")
             self.g.restrain(EMPEROR, right, action["enabled"])
+            if self.social and before != (right in self.g.powers(KING, "凉州")):
+                self.social.incident(KING, "下诏节制" if action["enabled"] else "解除节制", right)
             self.log(("下诏节制" if action["enabled"] else "解除节制") + "西凉王 · " + right)
         else:
             raise ValueError("命令无效")

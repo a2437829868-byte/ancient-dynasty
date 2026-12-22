@@ -13,6 +13,7 @@ from urllib.parse import parse_qs, urlsplit
 from .reign import Reign, date
 
 ROOT = Path(__file__).resolve().parents[1]
+V2 = "22b6439bbd013a4751cc7e37c6b9f22c293e4a569842ddba79da16157f523298"
 SLOTS = ("auto", "1", "2", "3")
 STATIC = {
     "/": ("alpha/index.html", "text/html"),
@@ -23,7 +24,7 @@ STATIC = {
 
 
 def fingerprint(legacy=False):
-    h = hashlib.sha256(b"reign-1" if legacy else b"reign-2")
+    h = hashlib.sha256(b"reign-1" if legacy else b"reign-3")
     files = ["offices.db", "military.db", "economy.db", "zhonghua.json"]
     if not legacy:
         files.append("characters.db")
@@ -33,7 +34,8 @@ def fingerprint(legacy=False):
 
 
 class Session:
-    def __init__(self, folder, legacy=None):
+    def __init__(self, folder, legacy=None, previous=None):
+        self.previous = previous
         self.legacy = legacy
         self.folder = folder
         self.folder.mkdir(parents=True, exist_ok=True)
@@ -48,6 +50,8 @@ class Session:
 
     def source(self, slot):
         path = self.path(slot)
+        if not path.is_file() and self.previous and (self.previous / path.name).is_file():
+            return self.previous / path.name
         if not path.is_file() and self.legacy:
             return self.legacy / path.name
         return path
@@ -63,6 +67,7 @@ class Session:
                     "seed": self.game.seed,
                     "actions": self.game.actions,
                     "migration": self.game.migration,
+                    "social_start": self.game.social_start,
                 },
                 ensure_ascii=False,
             ),
@@ -73,12 +78,17 @@ class Session:
     def read(self, slot):
         data = json.loads(self.source(slot).read_text(encoding="utf8"))
         old = data["version"] == fingerprint(legacy=True)
-        if not old and data["version"] != self.version:
+        if not old and data["version"] not in (self.version, V2):
             raise ValueError("开局模板或版本不同")
         count = len(data["actions"]) if old else data.get("migration", 0)
         if not 0 <= count <= len(data["actions"]):
             raise ValueError("迁移记录无效")
-        game = Reign(data["seed"], legacy=bool(count))
+        start = len(data["actions"]) if old or data["version"] == V2 else data.get("social_start", 0)
+        if not count <= start <= len(data["actions"]):
+            raise ValueError("关系库迁移点无效")
+        game = Reign(data["seed"], legacy=bool(start))
+        if start and not count:
+            game.upgrade()
         try:
             for i, a in enumerate(data["actions"]):
                 if old and a.get("actor"):
@@ -86,6 +96,8 @@ class Session:
                 game.act(a)
                 if i + 1 == count:
                     game.upgrade()
+                if i + 1 == start:
+                    game.start_society()
             if game.g.day != data["day"]:
                 raise ValueError("存档时间不符")
         except Exception:
@@ -99,7 +111,65 @@ class Session:
             if self.source(k).is_file():
                 data = json.loads(self.source(k).read_text(encoding="utf8"))
                 slots[k] = date(data["day"]) + " · " + str(data["seed"])
-        return {**self.game.state(), "slots": slots, "token": self.token}
+        g = self.game
+        state = g.state()
+        reports = g.social.reports(g.emperor)
+        known = {}
+        for a, _, channel, _, _, _, claim, _ in reports:
+            if channel not in ("查账", "查阅履历"):
+                known.setdefault(a, claim)
+        people = {}
+        for a, p in g.people.items():
+            person = p.copy()
+            if a != g.emperor:
+                person.update(
+                    loyal=known.get(a, "未探明"),
+                    trait="待考察",
+                    faction="宗室" if p["kind"] == "宗室" else "未核定",
+                )
+                for k in ("ambition", "favor"):
+                    person.pop(k, None)
+                for k in ("admin", "finance", "war", "virtue"):
+                    person[k] = round(p[k] / 10) * 10
+            people[a] = person
+        state["pending"] = [
+            dict(r, options=[[*o[:4], 0, *o[5:]] for o in r["options"]]) for r in g.pending
+        ]
+        return {
+            **state,
+            "people": people,
+            "slots": slots,
+            "token": self.token,
+            "reports": reports,
+            "terms": g.social.pending(g.emperor),
+        }
+
+    def profile(self, a, task, debug=False):
+        g = self.game
+        data = g.characters.detail(a, task)
+        data["social"] = g.social.visible(g.emperor, a)
+        if debug:
+            data["debug"] = g.social.debug(a)
+        elif a != g.emperor:
+            data.update(
+                personality={}, preferences={}, traits={}, labels=[], xp_log=[], activity=[], apt={}
+            )
+            for s in data["skills"].values():
+                for k in ("base", "effective", "potential", "proficiency"):
+                    s[k] = round(s[k] / 10) * 10
+                for k in ("recent", "last", "experience", "aptitude"):
+                    s[k] = 0
+            task = data["task"]
+            for part in task["parts"].values():
+                part["effective"] = round(part["effective"] / 10) * 10
+            task["bonus"] = 0
+            task["score"] = (
+                round(sum(x["effective"] * x["weight"] for x in task["parts"].values()) / 100)
+                if task["available"]
+                else 0
+            )
+            task["margin"] = task["score"] - task["difficulty"] if task["available"] else None
+        return data
 
     def change(self, req):
         if req["token"] != self.token or req["revision"] != len(self.game.actions):
@@ -147,7 +217,7 @@ class Handler(BaseHTTPRequestHandler):
         if not self.local():
             return self.send_error(403)
         if self.path == "/version":
-            return self.reply({"game": "dynasty-characters"})
+            return self.reply({"game": "dynasty-society"})
         if urlsplit(self.path).path == "/candidates":
             game = self.server.session.game
             key = parse_qs(urlsplit(self.path).query).get("seat", [""])[0]
@@ -156,7 +226,7 @@ class Handler(BaseHTTPRequestHandler):
             post = game.posts[key]
             return self.reply(
                 {
-                    actor: game.characters.suitability(actor, post["task"])
+                    actor: round(game.characters.suitability(actor, post["task"]) / 10) * 10
                     for actor, p in game.people.items()
                     if p["kind"] == post["kind"] and not p["post"] and p["alive"]
                 }
@@ -165,8 +235,8 @@ class Handler(BaseHTTPRequestHandler):
             query = parse_qs(urlsplit(self.path).query)
             try:
                 return self.reply(
-                    self.server.session.game.characters.detail(
-                        query["id"][0], query.get("task", [None])[0]
+                    self.server.session.profile(
+                        query["id"][0], query.get("task", [None])[0], query.get("debug") == ["1"]
                     )
                 )
             except (KeyError, ValueError):
@@ -197,20 +267,22 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--port", type=int, default=8766)
+    p.add_argument("--port", type=int, default=8767)
     p.add_argument("--no-browser", action="store_true")
     args = p.parse_args()
     url = f"http://127.0.0.1:{args.port}/"
     if not args.no_browser:
         try:
             with urllib.request.urlopen(url + "version", timeout=2) as response:
-                if json.load(response).get("game") == "dynasty-characters":
+                if json.load(response).get("game") == "dynasty-society":
                     webbrowser.open(url)
                     return
         except (OSError, ValueError):
             pass
     with HTTPServer(("127.0.0.1", args.port), Handler) as server:
-        server.session = Session(ROOT / "saves" / "characters", ROOT / "saves" / "alpha")
+        server.session = Session(
+            ROOT / "saves" / "society", ROOT / "saves" / "alpha", ROOT / "saves" / "characters"
+        )
         print(url, flush=True)
         if not args.no_browser:
             webbrowser.open(url)
