@@ -181,7 +181,13 @@ const relationSections=["人际关系","社会身份","恩怨往事","政治归�
 const profileSection=(name,section=name,active=false)=>btn(name,
  `type="button" data-section="${section}"${active?' aria-current="page"':''}`,active?"compact current":"compact");
 
+const portraitThumbnail=p=>p.portrait?
+ `<img class="portrait-thumb" src="${escapeGenealogy(p.portrait)}" alt="" width="34" height="34" loading="lazy" decoding="async">`:
+ `<span class="portrait-thumb portrait-initial" aria-hidden="true">${escapeGenealogy(p.name[0])}</span>`;
+
 function profilePortrait(p,id){
+ if(p.portrait)return `<div class="folio-portrait folio-painted" aria-hidden="true">
+  <img src="${escapeGenealogy(p.portrait)}" width="320" height="320" alt="" decoding="async"></div>`;
  const type=id===S.emperor?"crown":id===S.prince||p.kind==="武"?"war":"civil";
  const hat=type==="crown"?'<path d="M35 39h92v9H35zM48 48v25m14-25v17m40-17v17m14-17v25" class="folio-gold"/>':
   type==="war"?'<path d="M48 76Q46 42 80 34Q114 42 112 76L102 86H58Z" class="folio-cap"/><path d="M80 35l-3-15q12 4 11 14M51 70h58" class="folio-gold"/>':
@@ -212,7 +218,7 @@ function profileOverview(id,p,s,x){
    for(const [peer,role] of items)if(!unique.has(peer))unique.set(peer,role);
    return `<div class="folio-relgroup"><h4>${title}</h4><div class="folio-people">${[...unique].slice(0,4).map(([peer,role])=>{
        const who=entry(peer);
-       return btn(`<span aria-hidden="true">${e(who.name[0])}</span><div><strong>${e(who.name)}</strong><small>${e(role)} · ${e(label(who))}</small></div>`,
+       return btn(`${portraitThumbnail(who)}<div><strong>${e(who.name)}</strong><small>${e(role)} · ${e(label(who))}</small></div>`,
          `type="button" data-person="${e(peer)}"`, "folio-person");
      }).join("")||`<p class="muted">${elseText}</p>`}</div></div>`;
  };
@@ -385,7 +391,7 @@ function searchResults(){
  const match=s=>s.includes(query.trim());
  if(isRoster()){
  const rows=roster().filter(p=>match([p.name,p.home,p.faction,label(p)].join(" "))&&(tab==="全部"||p.kind===tab||tab==="候补"&&p.alive&&p.grade&&!p.post));
- return table("姓名 身份 官资 现任差遣 状态 派系 组织 财政 统御 态度",rows.map(p=>`<tr data-person="${p.id}"><td><strong class="good">${p.name}</strong></td><td>${p.kind}</td><td>${grade(p)}</td><td>${label(p)}</td><td>${statusName(p)}</td><td>${p.faction}</td><td>${p.admin}</td><td>${p.finance}</td><td>${p.war}</td><td>${p.loyal}</td></tr>`).join("")||'<tr><td colspan="9">查无此人</td></tr>');
+ return table("姓名 身份 官资 现任差遣 状态 派系 组织 财政 统御 态度",rows.map(p=>`<tr data-person="${p.id}"><td><span class="roster-identity">${portraitThumbnail(p)}<strong class="good">${escapeGenealogy(p.name)}</strong></span></td><td>${p.kind}</td><td>${grade(p)}</td><td>${label(p)}</td><td>${statusName(p)}</td><td>${p.faction}</td><td>${p.admin}</td><td>${p.finance}</td><td>${p.war}</td><td>${p.loyal}</td></tr>`).join("")||'<tr><td colspan="9">查无此人</td></tr>');
  }
  const seats=Object.values(S.posts).filter(s=>match(s.label+personName(s.actor))&&(tab==="全部"||tab==="空缺"&&!s.actor||tab==="州府"&&S.provinces[s.area]||tab==="中枢"&&s.area==="全国"&&!s.force||tab==="军职"&&s.force));
  return table("差遣 职品 现任 官资 法定权项 操作",seats.map(s=>`<tr><td>${s.label}</td><td>${s.locked?"超品":S.grades[s.grade]}</td><td>${link(s.actor)}</td><td>${s.actor?grade(entry(s.actor)):"—"}</td><td>${s.rights.join("、")}</td><td>${s.locked?tag("专属"):btn("任免",`data-seat="${s.id}"`,"jade compact")}</td></tr>`).join("")||'<tr><td colspan="6">没有符合条件的官职</td></tr>');

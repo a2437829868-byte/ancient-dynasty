@@ -22,6 +22,19 @@ STATIC = {
     "/favicon.ico": ("alpha/favicon.svg", "image/svg+xml"),
 }
 
+PORTRAITS = json.loads((ROOT / "alpha" / "portraits" / "manifest.json").read_text(encoding="utf8"))
+for _actor in PORTRAITS:
+    STATIC[f"/portraits/{_actor}.webp"] = (f"alpha/portraits/{_actor}.webp", "image/webp")
+
+
+def portrait_url(actor, person, seed):
+    art = PORTRAITS.get(actor)
+    if not art or art["name"] != person["name"] or art["sex"] != person["sex"]:
+        return None
+    if art["default_seed_only"] and seed != 617:
+        return None
+    return f"/portraits/{actor}.webp"
+
 
 def fingerprint(legacy=False):
     h = hashlib.sha256(b"reign-1" if legacy else b"reign-3")
@@ -121,6 +134,7 @@ class Session:
         people = {}
         for a, p in g.people.items():
             person = p.copy()
+            person["portrait"] = portrait_url(a, p, g.seed)
             if a != g.emperor:
                 person.update(
                     loyal=known.get(a, "未探明"),

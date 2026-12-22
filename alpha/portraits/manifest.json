@@ -1,0 +1,137 @@
+{
+  "P0001": {
+    "name": "周承钧",
+    "sex": "男",
+    "default_seed_only": false
+  },
+  "P0023": {
+    "name": "周定边",
+    "sex": "男",
+    "default_seed_only": false
+  },
+  "P0002": {
+    "name": "谢怀瑾",
+    "sex": "男",
+    "default_seed_only": false
+  },
+  "P0003": {
+    "name": "裴行简",
+    "sex": "男",
+    "default_seed_only": false
+  },
+  "P0024": {
+    "name": "陈令羽",
+    "sex": "男",
+    "default_seed_only": true
+  },
+  "P0025": {
+    "name": "王怀诚",
+    "sex": "男",
+    "default_seed_only": true
+  },
+  "P0026": {
+    "name": "裴景义",
+    "sex": "男",
+    "default_seed_only": true
+  },
+  "P0027": {
+    "name": "高弘安",
+    "sex": "男",
+    "default_seed_only": true
+  },
+  "P0005": {
+    "name": "许伯义",
+    "sex": "男",
+    "default_seed_only": true
+  },
+  "P0008": {
+    "name": "杜怀远",
+    "sex": "男",
+    "default_seed_only": false
+  },
+  "P0013": {
+    "name": "陆秉文",
+    "sex": "男",
+    "default_seed_only": false
+  },
+  "P0018": {
+    "name": "沈明远",
+    "sex": "男",
+    "default_seed_only": false
+  },
+  "P0028": {
+    "name": "崔景衡",
+    "sex": "男",
+    "default_seed_only": false
+  },
+  "P0033": {
+    "name": "田知礼",
+    "sex": "男",
+    "default_seed_only": false
+  },
+  "P0038": {
+    "name": "萧正则",
+    "sex": "男",
+    "default_seed_only": false
+  },
+  "P0043": {
+    "name": "石守谦",
+    "sex": "男",
+    "default_seed_only": false
+  },
+  "P0048": {
+    "name": "韩靖",
+    "sex": "男",
+    "default_seed_only": false
+  },
+  "P0053": {
+    "name": "屈承安",
+    "sex": "男",
+    "default_seed_only": false
+  },
+  "P0058": {
+    "name": "顾清和",
+    "sex": "男",
+    "default_seed_only": false
+  },
+  "P0063": {
+    "name": "严维岳",
+    "sex": "男",
+    "default_seed_only": false
+  },
+  "P0172": {
+    "name": "周知平",
+    "sex": "女",
+    "default_seed_only": true
+  },
+  "P0177": {
+    "name": "周行宁",
+    "sex": "女",
+    "default_seed_only": true
+  },
+  "P0183": {
+    "name": "周元之",
+    "sex": "女",
+    "default_seed_only": true
+  },
+  "P0189": {
+    "name": "顾元济",
+    "sex": "男",
+    "default_seed_only": true
+  },
+  "P0190": {
+    "name": "王知文",
+    "sex": "女",
+    "default_seed_only": true
+  },
+  "P0199": {
+    "name": "陈景修",
+    "sex": "女",
+    "default_seed_only": true
+  },
+  "P0203": {
+    "name": "裴玄峻",
+    "sex": "女",
+    "default_seed_only": true
+  }
+}
