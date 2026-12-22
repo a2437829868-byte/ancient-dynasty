@@ -1,6 +1,6 @@
 # 调粮原型与早期设计 · 0.0.1
 
-[整体架构](architecture.md) / [项目首页](../README.md) / [开发路线](roadmap.md) / [开发日志](../CHANGELOG.md)
+[整体架构](../architecture/architecture.md) / [项目首页](../../README.md) / [开发路线](../development/roadmap.md) / [开发日志](../../CHANGELOG.md)
 
 ## 1. 核心玩法
 
@@ -54,7 +54,7 @@ flowchart LR
 
 ## 3. 制度与人物模型（拟定）
 
-旧版曾暂定北宋仁宗朝，现已由[中华帝国设定](empire.md)取代。以[《宋史》卷一六一·职官志](https://zh.wikisource.org/wiki/宋史/卷161)区分官、职、差遣和阶勋爵，以[卷三一四·范仲淹传](https://zh.wikisource.org/wiki/宋史/卷314)中的延州任职、整军、营田、互市和转输作为案例。两篇材料无法覆盖具体年代的全部任免与财政权限。演示中的调粮授权是游戏假设。
+旧版曾暂定北宋仁宗朝，现已由[中华帝国设定](../world/empire.md)取代。以[《宋史》卷一六一·职官志](https://zh.wikisource.org/wiki/宋史/卷161)区分官、职、差遣和阶勋爵，以[卷三一四·范仲淹传](https://zh.wikisource.org/wiki/宋史/卷314)中的延州任职、整军、营田、互市和转输作为案例。两篇材料无法覆盖具体年代的全部任免与财政权限。演示中的调粮授权是游戏假设。
 
 | 实体 | 关键数据 | 行为约束 |
 | --- | --- | --- |

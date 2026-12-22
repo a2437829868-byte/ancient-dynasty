@@ -1,6 +1,6 @@
 # 经济与财政数据库 · 0.0.6
 
-[制度大纲](economy.md) · [SQLite 模板](../data/economy.db) · [表与视图](../data/economy.sql) · [生成器](../dynasty/endowment.py) · [Python 接口](../dynasty/economy.py) · [测试](../tests/test_economy.py)
+[制度大纲](economy.md) · [SQLite 模板](../../data/economy.db) · [表与视图](../../data/economy.sql) · [生成器](../../dynasty/endowment.py) · [Python 接口](../../dynasty/economy.py) · [测试](../../tests/test_economy.py)
 
 ## 查询开局
 
@@ -98,7 +98,7 @@ g.db.close()
 
 ## 郡级结算边界
 
-区域接口接受郡名或郡号。县乡保留行政编号与官职，不能用县乡编号直接向上调用郡级经济命令。一般分税中的“县乡/郡号”是该郡辖下县乡的合并留用账户。县乡人口属于郡内明细。详见[整体架构](architecture.md#scale)。
+区域接口接受郡名或郡号。县乡保留行政编号与官职，不能用县乡编号直接向上调用郡级经济命令。一般分税中的“县乡/郡号”是该郡辖下县乡的合并留用账户。县乡人口属于郡内明细。详见[整体架构](../architecture/architecture.md#scale)。
 
 ## 数据口径和重建
 

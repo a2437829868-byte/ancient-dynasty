@@ -1,6 +1,6 @@
 # 州郡数据调用说明 · 0.0.3
 
-[州郡志](gazetteer.md) · [郡级 CSV](../data/commanderies.csv) · [州级配置](../data/zhonghua.json) · [Python 接口](../dynasty/atlas.py)
+[州郡志](gazetteer.md) · [郡级 CSV](../../data/commanderies.csv) · [州级配置](../../data/zhonghua.json) · [Python 接口](../../dynasty/atlas.py)
 
 ## 口径
 

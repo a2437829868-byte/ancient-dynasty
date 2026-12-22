@@ -1,6 +1,6 @@
 # 中华帝国州郡志
 
-[世界设定](empire.md) · [郡级原表](../data/commanderies.csv) · [查询说明](atlas.md)
+[世界设定](empire.md) · [郡级原表](../../data/commanderies.csv) · [查询说明](atlas.md)
 
 开局基线。人口单位为人，粮豆合计为吨/年。每州产出由辖郡汇总，州郡不可重复相加。
 

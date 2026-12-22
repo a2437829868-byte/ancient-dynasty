@@ -1,6 +1,6 @@
 # 中华帝国官制 · 0.0.4
 
-[分机构官制表](offices.md) · [SQLite 模板](../data/offices.db) · [职权配置 CSV](../data/offices.csv) · [架构](architecture.md#office) · [规则测试](../tests/test_authority.py)
+[分机构官制表](offices.md) · [SQLite 模板](../../data/offices.db) · [职权配置 CSV](../../data/offices.csv) · [架构](../architecture/architecture.md#office) · [规则测试](../../tests/test_authority.py)
 
 ## 权力从何而来
 
