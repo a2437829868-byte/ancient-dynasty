@@ -118,3 +118,52 @@ dialog:has(#dossier){width:min(775px,95vw)}
  #dossier .filters label{width:100%}
  .clock strong{width:auto}
 }
+
+/* 人物档案：身份 → 实权 → 身边的人，操作独立成页。 */
+dialog:has(#dossier){width:min(930px,95vw);padding:18px 22px 22px}
+#dossier{display:grid;gap:13px}
+.folio-header{display:grid;grid-template-columns:128px minmax(0,1fr);align-items:center;gap:23px;margin-right:20px;
+ background:linear-gradient(107deg,#e7eadb,#f6f2e3 62%,#fdfbf3);border:1px solid #e1dbc7;border-radius:6px;padding:10px 16px 10px 10px}
+.folio-portrait{position:relative;overflow:hidden;border:1px solid #a6a68c;border-radius:4px;background:#d4decf;min-width:0;aspect-ratio:1/1}
+.folio-portrait svg{display:block;width:100%;height:100%}
+.folio-halo{fill:#e8e5ce;stroke:#bac7b0;stroke-width:1}
+.folio-land{fill:#93aa98;opacity:.48}
+.folio-robe{fill:#30564d}.folio-portrait.war .folio-robe{fill:#653e36}.folio-portrait.crown .folio-robe{fill:#6b5132}
+.folio-cap{fill:#283835}.folio-skin{fill:#c6a07f;stroke:#6c5648;stroke-width:1.5}
+.folio-gold,.folio-face{fill:none;stroke:#bd9a57;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.folio-face{stroke:#55433a;stroke-width:1.5}
+.folio-portrait>span{position:absolute;left:6px;bottom:6px;display:grid;place-items:center;width:25px;height:25px;
+ background:#9a422c;color:#ffffed;font:700 16px var(--kai);border:1px solid #d9b783;border-radius:3px}
+.folio-identity{min-width:0}.folio-identity>small{letter-spacing:.19em}
+.folio-identity h2{font-size:clamp(26px,4.5vw,40px);margin:3px 0;color:#203d34}
+.folio-identity p{margin-top:4px}.folio-rank{font-weight:700;color:#684e32}
+.folio-rank .tag{margin-left:.45em;font-weight:400}
+.folio-tabs,.folio-subtabs,.folio-shortcuts{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.folio-tabs{border-bottom:1px solid #d4cbb4;padding:0 0 5px}
+.folio-tabs button{min-width:68px;border-color:transparent;background:transparent;border-radius:4px;padding:7px 10px}
+.folio-tabs button.current{background:#224d42;color:#fff7df}.folio-tabs button:hover:not(.current){background:#e9ede2}
+.folio-subtabs{padding:0 0 6px}.folio-subtabs .current{border-color:#749186;background:#e1ebe1;color:#1c4d3a}
+.folio-tabs .current:focus-visible,.folio-person:focus-visible{outline:2px solid #b77c3c;outline-offset:2px}
+.folio-page{display:flow-root;min-width:0}
+.folio-summary{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:11px}
+.folio-box{border:1px solid #e0dac8;border-radius:6px;background:#fbf9ef;padding:12px;min-width:0}
+.folio-box h3{color:#264b40}.folio-wide{grid-column:1/-1}
+.folio-title{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px}
+.folio-duty{font-weight:700}.folio-rights{display:flex;flex-wrap:wrap;gap:5px;margin:7px 0}
+.folio-force{border-left:2px solid #a35f43;color:#683c2f;padding-left:7px;margin:7px 0}
+.folio-record{display:grid;grid-template-columns:auto 1fr;justify-content:start;gap:5px 10px;margin:7px 0}
+.folio-record dt{color:#666956}.folio-record dd{margin:0;overflow-wrap:anywhere}
+.folio-network{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.folio-relgroup h4{margin:0 0 4px;font-weight:600;color:#655738}.folio-people{display:grid;gap:4px}
+.folio-person{display:grid;grid-template-columns:25px 1fr;gap:8px;align-items:center;text-align:left;min-width:0;width:100%;padding:5px}
+.folio-person>span{border-radius:3px;background:#2e594c;color:#f2e6c1;display:grid;place-items:center;min-height:25px;font:700 16px var(--kai)}
+.folio-person small{font-size:11px;line-height:1.25;overflow-wrap:anywhere}
+.folio-events{margin:0;padding:0;list-style:none}.folio-events li{display:flex;flex-wrap:wrap;gap:5px 10px;align-items:center;padding:6px 0}
+.folio-events p{flex-basis:100%;color:#756951}.folio-events span{display:inline-flex;align-items:center}
+@media(max-width:650px){
+ dialog:has(#dossier){padding:13px}
+ .folio-header{grid-template-columns:78px minmax(0,1fr);gap:11px;padding:8px}
+ .folio-tabs button{min-width:0;padding:6px 7px}
+ .folio-summary,.folio-network{grid-template-columns:1fr}
+ .folio-title{flex-wrap:wrap}
+}

@@ -49,18 +49,18 @@ function court(){
  const list=roster().filter(p=>p.id!==S.emperor);
  const tab=page==="君臣关系"?"政治归属":page==="朝野人脉"?"社会身份":"人际关系";
  if(page==="情报档案")return `<div class="grid"><section class="card">${title("已收回报",tag(S.reports.length+" 件"))}${intelligence(S.reports)}</section><section class="card">${title("调查人物")}<div class="pad"><select id="subject">${list.filter(p=>p.alive).map(p=>'<option value="'+p.id+'">'+p.name+' · '+label(p)+'</option>').join("")}</select> ${btn("选择渠道","data-probe","jade")}</div></section></div>`;
- const rows=()=>list.filter(p=>(p.name+label(p)+p.home+p.loyal).includes(query)).map(p=>`<tr><td>${link(p.id)}</td><td>${label(p)}</td><td>${p.home}</td><td>${p.loyal}</td><td>${openSocial(p.id,tab,page==="恩赏与问责"?"下谕":tab)} ${openSocial(p.id,"已知情报","调查")}</td></tr>`).join("");
+ const rows=()=>list.filter(p=>(p.name+label(p)+p.home+p.loyal).includes(query)).map(p=>`<tr><td>${link(p.id)}</td><td>${label(p)}</td><td>${p.home}</td><td>${p.loyal}</td><td>${openSocial(p.id,page==="恩赏与问责"?"互动":tab,page==="恩赏与问责"?"下谕":tab)} ${openSocial(p.id,"已知情报","调查")}</td></tr>`).join("");
  const side=page==="恩赏与问责"?`<section class="card">${title("未结约定",tag(S.terms.length+" 件"))}${obligationList(S.terms)}</section>`:"";
  return `<div class="stack">${side}<section class="card">${title(page,tag("第 "+S.day+" 日"))}<div class="pad"><p>${page==="朝野人脉"?"查阅各人有凭据的社会身份，点关联人物可继续追查。":page==="君臣关系"?"态度取自最近收到的判断。传闻可能失实，旧报告也可能过时。":"赏金和调查开支由内库支付。许官须在三十天内实际授职。"} </p><input id="courtQuery" placeholder="姓名、籍贯、官职或态度"></div>
  ${table("姓名 差遣 籍贯 最近判断 查阅",rows())}</section></div>`;
 }
-function socialPanel(id,x,section){
+function socialPanel(id,x,section,interact=false){
  const z=x.social,p=entry(id),self=id===S.emperor,can=!self&&p.alive&&!S.ended;
  const order=(op,label=op)=>btn(label,'data-order="'+op+'" data-who="'+id+'"',"compact");
  const inquiry=z.reports.filter(r=>!["查阅履历","查账"].includes(r[2]));
  const doc=()=>z.roles.map(([b,role,source,start,stop])=>`<div class="item">${pair(link(b),tag("本人为其"+role))}<small>第 ${start} 日起 · ${source} ${stop==null?"":" · 第 "+stop+" 日止"}</small></div>`).join("")||"暂无可查身份";
  if(section==="人际关系")return `<h3>${self?"御前往来":"对天子的态度 · "+p.loyal}</h3><p>御前已知往来 ${z.events.length} 件，已核身份 ${z.roles.length} 条。</p>
- ${can?`<h3>恩赏与问责</h3><label>金额（贯） <input id="amount" type="number" min="1" value="1000"></label><p>内库可用 ${num(S.funds.内库)} 贯 · 每令耗时 1 小时</p><div class="filters">${["日常召见","赏赐财物","当众训斥","许官","赏金","借款"].map(k=>order(k,({赏金:"许诺赏金",借款:"出借银钱"})[k]||k)).join("")}</div><small>召见限在京者。许官限文武候补。许官、赏金与借款均约定 30 日，借款到期次日自动尝试收回。</small>`:""}
+ ${can&&interact?`<h3>恩赏与问责</h3><label>金额（贯） <input id="amount" type="number" min="1" value="1000"></label><p>内库可用 ${num(S.funds.内库)} 贯 · 每令耗时 1 小时</p><div class="filters">${["日常召见","赏赐财物","当众训斥","许官","赏金","借款"].map(k=>order(k,({赏金:"许诺赏金",借款:"出借银钱"})[k]||k)).join("")}</div><small>召见限在京者。许官限文武候补。许官、赏金与借款均约定 30 日，借款到期次日自动尝试收回。</small>`:""}
  <div class="line"></div>${openSocial(id,"社会身份")} ${openSocial(id,"恩怨往事")} ${openSocial(id,"承诺与义务")}${x.debug?'<h3>调试 · 对天子</h3>'+Object.entries(x.debug.axes).map(([k,v])=>pair(k,v)).join(""):""}`;
  if(section==="社会身份")return doc()+'<div class="line"></div>'+btn("查阅宗谱",'data-section="宗谱"',"compact");
  if(section==="恩怨往事")return (x.debug?x.debug.memories.map(m=>`<details><summary>调试 · ${m.claim} · 强度 ${round2(100*m.strength)}%</summary><p>第 ${m.received} 日获知 · ${m.half?m.half+" 日半衰":"终身"} · ${m.source}</p>${Object.entries(m.effects).map(([k,v])=>pair(k,signed(round2(v*m.strength)))).join("")}</details>`).join(""):"")+z.events.map(([d,received,a,b,name,detail,n,proof])=>`<div class="item">${pair(name,tag("第 "+d+" 日"))}<p>${link(a)} → ${link(b)}　${detail} ${n?num(n)+" 贯":""}</p><small>第 ${received} 日获知 · ${proof}</small></div>`).join("")||"尚无已知往事";
@@ -176,10 +176,96 @@ const round2=n=>Number(n.toFixed(2));
 const meters=values=>`<div class="facts scales">${Object.entries(values).map(([k,v])=>`<div>${pair(k,"<b>"+v+"</b>")}<meter min="0" max="100" value="${v}"></meter></div>`).join("")}</div>`;
 const choose=(items,val)=>items.map(k=>`<option ${k===val?"selected":""}>${k}</option>`).join("");
 const statusName=p=>p.alive?p.status:"已故";
+const detailSections=["能力","禀赋","性格","健康","日程","任务","成长"];
+const relationSections=["人际关系","社会身份","恩怨往事","政治归属","承诺与义务","已知情报"];
+const profileSection=(name,section=name,active=false)=>btn(name,
+ `type="button" data-section="${section}"${active?' aria-current="page"':''}`,active?"compact current":"compact");
+
+function profilePortrait(p,id){
+ const type=id===S.emperor?"crown":id===S.prince||p.kind==="武"?"war":"civil";
+ const hat=type==="crown"?'<path d="M35 39h92v9H35zM48 48v25m14-25v17m40-17v17m14-17v25" class="folio-gold"/>':
+  type==="war"?'<path d="M48 76Q46 42 80 34Q114 42 112 76L102 86H58Z" class="folio-cap"/><path d="M80 35l-3-15q12 4 11 14M51 70h58" class="folio-gold"/>':
+  '<path d="M53 71l7-30h42l8 30-15 8H65z" class="folio-cap"/><path d="M55 66Q40 62 30 69m77-3q15-4 24 3" class="folio-gold"/>';
+ return `<div class="folio-portrait ${type}" aria-hidden="true"><svg viewBox="0 0 160 160" focusable="false">
+ <circle cx="80" cy="72" r="48" class="folio-halo"/><path d="M0 129l27-29 25 22 23-34 35 39 22-24 28 18v39H0z" class="folio-land"/>
+ <path d="M21 156Q27 127 59 116h42q32 11 38 40z" class="folio-robe"/>
+ <path d="M65 105v15l15 17 15-17v-15" class="folio-skin"/><path d="M54 70q-1 48 26 48t26-48q-12-10-26-10t-26 10z" class="folio-skin"/>
+ <path d="M62 84h11m15 0h11m-21 5-2 8h8m-15 5q11 4 22 0" class="folio-face"/>
+ <path d="M60 119l20 22 20-22m-52 17h15m34 0h15" class="folio-gold"/>${hat}
+ </svg><span>${escapeGenealogy(p.name[0])}</span></div>`;
+}
+function profileOverview(id,p,s,x){
+ const e=escapeGenealogy;
+ const king=id===S.prince;
+ const active=p.alive&&p.status!=="失能";
+ const rights=(s?.rights||[]).map(k=>{
+   const limited=king&&!S.king.includes(k);
+   return tag(e(k)+(limited?" · 已节制":active?"":" · 暂停"),limited||!active);
+ }).join(" ");
+ const troop=S.troops.find(t=>t.seat===p.post);
+ const force=king?(!active?"西凉铁骑 · 暂停履职":S.king.includes("统领西凉铁骑")?
+  "西凉铁骑 · 八千骑，分属河西军与镇羌军":"西凉铁骑 · 朝廷已节制直接统领权"):
+  troop?`${e(troop.name)} · 在编 ${num(troop.strength)} 人`:"";
+ const roles=x.social.roles.filter(([peer,,,start,stop])=>entry(peer)&&start<=x.day&&(stop==null||stop>x.day));
+ const relationGroup=(title,items,elseText)=>{
+   const unique=new Map();
+   for(const [peer,role] of items)if(!unique.has(peer))unique.set(peer,role);
+   return `<div class="folio-relgroup"><h4>${title}</h4><div class="folio-people">${[...unique].slice(0,4).map(([peer,role])=>{
+       const who=entry(peer);
+       return btn(`<span aria-hidden="true">${e(who.name[0])}</span><div><strong>${e(who.name)}</strong><small>${e(role)} · ${e(label(who))}</small></div>`,
+         `type="button" data-person="${e(peer)}"`, "folio-person");
+     }).join("")||`<p class="muted">${elseText}</p>`}</div></div>`;
+ };
+ const kinTypes=["宗亲","族人","父","母","子","女","祖","孙","夫","妻"];
+ const genealogy=x.genealogy;
+ const registeredKin=[...genealogy.relatives.filter(r=>r.stop==null).map(r=>[r.parent===id?r.child:r.parent,
+   r.kind+(r.parent===id?"子女":"父母")]),...genealogy.marriages.filter(r=>r.stop==null)
+    .map(r=>[r.spouse_a===id?r.spouse_b:r.spouse_a,"配偶"])].filter(([peer])=>entry(peer));
+ const kin=[...registeredKin,...roles.filter(([,role])=>kinTypes.includes(role))
+   .map(([peer,role])=>[peer,["宗亲","族人"].includes(role)?role:"宗族往来"])];
+ const staff=roles.filter(([,role])=>["上官","主将","幕主"].includes(role)).map(([peer,r])=>[peer,({上官:"属官",主将:"部将",幕主:"幕僚"})[r]]);
+ const hasClose=new Set([...kin,...staff].map(([peer])=>peer));
+ const peers=roles.filter(([peer,role])=>!hasClose.has(peer)&&role!=="同乡").map(([peer,role])=>[peer,
+   ({上官:"属官",下属:"上司",部将:"主将",故吏:"旧主",旧主:"故吏",幕僚:"幕主",举主:"被举者",被举者:"举主"})[role]||role]);
+ const docket=x.social.events.slice(0,2).map(([d,,a,b,what,note])=>
+   `<li><small>第 ${d} 日</small><strong>${e(what)}</strong><span>${link(a)} → ${link(b)}</span>${note?`<p>${e(note)}</p>`:""}</li>`).join("");
+ return `<div class="folio-summary">
+  <section class="folio-box"><div class="folio-title"><h3>实权与差遣</h3>${tag(e(s?.area||"未授差遣"))}</div>
+   <p class="folio-duty">${e(s?.label||"无现任差遣")}</p>
+   ${king?'<small>王爵世袭 · 朝廷保留节制权</small>':""}
+   <div class="folio-rights">${rights||'<span class="muted">无可查权项</span>'}</div>
+   ${force?`<p class="folio-force">${force}</p>`:""}
+   <p class="muted">${e(influence(s))}</p></section>
+  <section class="folio-box"><div class="folio-title"><h3>御前所知</h3></div>
+   <dl class="folio-record"><dt>对天子态度</dt><dd>${e(id===S.emperor?"本君":p.loyal)}</dd>
+   <dt>官资</dt><dd>${e(grade(p))}</dd><dt>年化俸给</dt><dd>${num(p.pay/1000)} 贯 · ${num(p.rice)} 石</dd></dl>
+   <small>态度只取已收情报，未探明不等于不忠。</small></section>
+  <section class="folio-box folio-wide"><div class="folio-title"><h3>他身边的人</h3>
+    <div class="folio-shortcuts">${profileSection("查宗谱","宗谱")}${profileSection("查关系","关系")}</div></div>
+   <div class="folio-network">
+    ${relationGroup("宗亲与家属",kin,"无已知宗亲或家属")}
+    ${relationGroup("属官与部将",staff,"无可查直属关系")}
+    ${relationGroup("其他往来",peers,"无其他已核往来")}</div></section>
+  <section class="folio-box folio-wide"><div class="folio-title"><h3>最近往事</h3>${profileSection("查看往事","恩怨往事")}</div>
+   ${docket?`<ol class="folio-events">${docket}</ol>`:'<p class="muted">暂无可核实的往事。</p>'}</section></div>`;
+}
+function profileInteractions(id,p,s,x){
+ const king=id===S.prince;
+ return `<div class="folio-summary"><section class="folio-box folio-wide"><h3>任免与节制</h3>
+ ${p.alive&&!S.ended&&s&&!s.locked?
+  `${btn("调整任职",`data-seat="${s.id}"`,"jade")} ${btn("晋升官资",`data-up="${id}"`)}`:""}
+ ${king&&p.alive&&!S.ended&&s?
+  `<p>朝廷保留节制权。变更权项会写入当前进度。</p><div class="filters">${s.rights.map(r=>btn((S.king.includes(r)?"节制":"恢复")+r,`data-right="${r}"`,"compact")).join("")}</div>`:
+  p.alive&&s&&!s.locked?"":"<p class='muted'>当前无可用的任免或节制操作。</p>"}
+ </section><section class="folio-box folio-wide">${socialPanel(id,x,"人际关系",true)}</section></div>`;
+}
+
 async function profile(id,section="总览",task=""){
  pause();
  const request=++profileRequest;
- const p=entry(id),s=post(p.post),isKing=id===S.prince;
+ const p=entry(id);
+ if(!p)return;
+ const s=post(p.post);
  let x;
  try{
    const res=await fetch("/character?"+new URLSearchParams({id,task,debug:debugView?"1":"0"}));
@@ -187,25 +273,19 @@ async function profile(id,section="总览",task=""){
    if(!res.ok)throw Error(x.error);
  }catch(err){notify(err.message);return}
  if(request!==profileRequest)return;
- const groups=["总览","禀赋","能力","性格","健康","日程","任务","成长","履历",...socialTabs,"宗谱"];
- const traits=Object.entries(x.traits).map(([k,t])=>`<p>${tag(k)}　${t.target} ${signed(t.delta)}　<small>${t.source} · ${t.rule}${t.expires?" · 剩 "+(t.expires-x.day)+" 日":""}</small></p>`).join("");
+ const page=["总览","宗谱","履历","互动"].includes(section)?section:detailSections.includes(section)||section==="详情"?"详情":"关系";
+ const view=section==="详情"?"能力":section==="关系"?"社会身份":section;
+ const primary=["总览","关系","宗谱","履历","详情","互动"];
+ const secondary=page==="关系"?relationSections:page==="详情"?detailSections:[];
+ const e=escapeGenealogy;
  let body="";
- if(section==="宗谱")body=genealogyPanel(id,x.genealogy);
+ section=view;
+ if(section==="总览")body=profileOverview(id,p,s,x);
+ else if(section==="互动")body=profileInteractions(id,p,s,x);
+ else if(section==="宗谱")body=genealogyPanel(id,x.genealogy);
  else if(socialTabs.includes(section))body=socialPanel(id,x,section);
  else if(!debugView&&id!==S.emperor&&["性格","成长","禀赋"].includes(section))body="<p>尚无可靠的个人记录。</p>"+openSocial(id,"已知情报");
- else if(section==="总览"){
-   body=`<div class="row"><h3>${label(p)}</h3>${tag(statusName(p),p.status!=="正常履职")}</div>
-   ${facts([["官资",grade(p)],["年化钱俸",num(p.pay/1000)+" 贯"],["禄米",num(p.rice)+" 石"]])}
-   ${s?`<p>现行权项　${p.status==="失能"?"暂时停权":(isKing?S.king:s.rights).join("、")||"暂无"}</p>`:""}
-   <p class="muted">${influence(s)}</p>
-   ${s&&!s.locked?btn("调整任职",`data-seat="${s.id}"`,"jade")+" "+btn("晋升官资","data-up="+id):""}
-   ${isKing&&p.alive?`<p>王爵世袭，统领西凉铁骑八千。</p>${s.rights.map(r=>btn((S.king.includes(r)?"节制":"恢复")+r,`data-right="${r}"`,"compact")).join(" ")}`:""}
-   <div class="line"></div><h3>个人专长</h3>
-   ${meters(Object.fromEntries(Object.entries(x.skills).sort((a,b)=>b[1].effective-a[1].effective).slice(0,6).map(([k,v])=>[k,v.effective])))}
-   ${x.duty?btn("查看"+x.duty+" · "+x.task.score+" 分",'data-section="任务"',"jade"):""}
-   <div class="line"></div><h3>人物特质</h3>${traits||"<p>暂无已获得的特质。</p>"}
-   <small>候补只列官资待遇。${debugView?"调试视图 · 已展示底层数据":"他人能力为约数，态度以已到情报为准。"}</small>`;
- }else if(section==="禀赋"){
+ else if(section==="禀赋"){
    body="<h3>先天禀赋</h3>"+meters(x.apt)+"<p>每项技能关联三项禀赋，影响潜力与学习速度。记忆影响遗忘，体质影响恢复，意志影响承压。</p>";
  }else if(section==="能力"){
    const categories=[...new Set(Object.values(x.skills).map(s=>s.group))];
@@ -214,7 +294,8 @@ async function profile(id,section="总览",task=""){
  }else if(section==="性格"){
    body=`<h3>${p.trait}　·　${id===S.emperor?"天子":"对天子态度 "+p.loyal}</h3>${meters(x.personality)}
    <small>忠诚倾向是长期性格，实际忠诚受获知事件及记忆衰减影响。以下是偏好接口的输出，尚未接入自主决策。</small>
-   <details><summary>行为偏好</summary>${meters(x.preferences)}</details>`;
+   <details><summary>行为偏好</summary>${meters(x.preferences)}</details>
+   <h3>人物特质</h3>${Object.entries(x.traits).map(([k,t])=>`<p>${tag(e(k))}　${e(t.target)} ${signed(t.delta)}　<small>${e(t.source)} · ${e(t.rule)}${t.expires?" · 剩 "+(t.expires-x.day)+" 日":""}</small></p>`).join("")||"<p>暂无已知特质</p>"}`;
  }else if(section==="健康"){
    let b=x.body;
    body=`<h3>${x.stage} · ${statusName(p)}　岁内第 ${x.birthday} 日生</h3>
@@ -244,10 +325,21 @@ async function profile(id,section="总览",task=""){
  }else{
    body="<h3>官历</h3>"+p.career.slice().reverse().map(c=>"<p>"+c+"</p>").join("")+"<div class='line'></div><h3>生平</h3>"+x.life.slice().reverse().map(([day,text])=>`<p>第 ${day} 日　${text}</p>`).join("");
  }
- show(`<div id="dossier"><div class="profile"><div class="seal ${p.kind==="文"?"green":""}">${p.name[0]}</div><div><h2>${p.name}　${tag(p.faction)}</h2><small>${p.id} · ${p.sex} · ${p.age} 岁 · ${p.home} · ${p.origin} · ${p.trait}</small></div></div>
- ${debugView?tag("调试视图 · 人物真值",true):""}<div class="filters">${groups.map(g=>btn(g,`data-section="${g}"`,g===section?"jade compact":"compact")).join("")}</div>
- ${body}${returnSeat?btn("返回候选名单",`data-seat="${returnSeat}"`,"compact"):""}</div>`);
- document.querySelectorAll("[data-section]").forEach(b=>b.onclick=()=>profile(id,b.dataset.section));
+ const affiliation=x.genealogy.memberships.filter(r=>r.stop==null).map(r=>r.clan).filter((c,i,a)=>a.indexOf(c)===i).join("、");
+ show(`<article id="dossier" aria-labelledby="folio-name">
+ <div class="folio-header">${profilePortrait(p,id)}<div class="folio-identity">
+   <small>景和朝 · 人物档案</small><h2 id="folio-name">${e(p.name)}</h2>
+   <div class="folio-rank">${e(label(p))} ${tag(e(statusName(p)),!p.alive||p.status==="失能")}</div>
+   <p>${e(p.sex)} · ${e(p.age)} 岁 · ${e(p.home)} · ${e(p.origin)}${affiliation?" · "+e(affiliation):""}</p>
+   ${debugView?tag("调试视图 · 人物真值",true):""}
+ </div></div>
+ <div class="folio-tabs" role="group" aria-label="人物档案主分类">${primary.map(g=>profileSection(g,g,g===page)).join("")}</div>
+ ${secondary.length?`<div class="folio-subtabs" role="group" aria-label="人物档案细目">${secondary.map(g=>profileSection(g,g,g===section)).join("")}</div>`:""}
+ <div class="folio-page">${body}</div>
+ ${returnSeat?btn("返回候选名单",`data-seat="${returnSeat}"`,"compact"):""}</article>`);
+ const dossier=$("dossier");
+ dossier.querySelectorAll("[data-section]").forEach(b=>b.onclick=()=>profile(id,b.dataset.section));
+ dossier.querySelector(".folio-tabs [aria-current]")?.focus({preventScroll:true});
  if($("skills")){
    const display=g=>{
      document.querySelectorAll("[data-category]").forEach(b=>b.classList.toggle("active",b.dataset.category===g));
