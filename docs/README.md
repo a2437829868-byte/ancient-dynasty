@@ -20,7 +20,7 @@
 
 | 系统 | 设计与资料 | 已实现的用法与数据 |
 | --- | --- | --- |
-| 人物与家族 | [人物与家族总体设计](architecture/architecture.md#people) · [七阶段路线](development/roadmap.md#人物系统七阶段与-dot-交接) | [第一阶段：属性与生命周期](systems/characters.md) · [第二阶段：人际关系与事件记忆](systems/society.md) · [第三阶段：宗谱与家事登记](systems/genealogy.md) |
+| 人物与家族 | [人物与家族总体设计](architecture/architecture.md#people) · [七阶段路线](development/roadmap.md#人物系统七阶段与-dot-交接) | [第一阶段：属性与生命周期](systems/characters.md) · [第二阶段：人际关系与事件记忆](systems/society.md) · [第三阶段：宗谱与家事登记](systems/genealogy.md) · [宗正资产簿](systems/family-assets.md) |
 | 官制与权力 | [官僚制度设计](architecture/architecture.md#office) · [中华帝国官制表](systems/offices.md) | [官制接口：判权、俸禄、差遣和数据字典](systems/government.md) |
 | 经济与财政 | [中华帝国经济与财政制度大纲](systems/economy.md) | [财政接口：征税、拨粮、商运与结算](systems/economy-api.md) |
 | 军制与兵权 | [中华帝国军制大纲](systems/military.md) | [军籍与兵权接口：军令、授权和动员](systems/military-api.md) |

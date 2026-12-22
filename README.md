@@ -20,7 +20,7 @@
 
 ### 皇帝视角 Alpha（推荐）
 
-1. [下载家族事件试玩 ZIP](https://github.com/a2437829868-byte/ancient-dynasty/archive/refs/heads/character-hierarchy-ui.zip) 并解压。
+1. [下载家族事件试玩 ZIP](https://github.com/a2437829868-byte/ancient-dynasty/archive/refs/heads/phase3-family-assets.zip) 并解压。
 2. 安装 Python 3.11。
 3. Windows 双击 [start-alpha.cmd](start-alpha.cmd)，或在项目根目录运行：
 
@@ -45,7 +45,7 @@ python -m dynasty.alpha
 | 系统 | 已实现或可调用 | 后续方向 |
 | --- | --- | --- |
 | [人物](docs/systems/characters.md) | 260 人、90 项属性、日程、成长与生命周期 | 家族、仕途和自主行动 |
-| [家族与宗族](docs/systems/genealogy.md) | 有凭据的宗谱、婚育登记、收养与法定监护 | 族产、分家与继承 |
+| [家族与宗族](docs/systems/genealogy.md) | 有凭据的宗谱、婚育和监护，以及[可查的私产、族产与担保借据](docs/systems/family-assets.md) | 分家、身故清算与继承 |
 | [社会关系](docs/systems/society.md) | 有方向的关系、事件记忆、承诺、消息与调查 | 派系形成与自主决策 |
 | [官制](docs/systems/government.md) | 官职、差遣、爵位、实际授权与待遇 | 科举、人才竞争、地方治理 |
 | [经济](docs/systems/economy.md) | 143 个郡市、81 种商品、钱粮账本、财政与商运试算 | 季节生产、民间经营、技术扩散 |

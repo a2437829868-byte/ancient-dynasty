@@ -8,6 +8,7 @@ from .demo import snapshot
 from .economy import Economy
 from .endowment import SHI
 from .family import Family
+from .family_assets import FamilyAssets
 from .genealogy import Genealogy
 from .military import Military
 from .names import woman_name
@@ -71,6 +72,7 @@ class Reign:
         self.social = None
         self.genealogy = None
         self.family = None
+        self.assets = None
         self.social_start = 0
         self.aliases = {}
         self.e = Economy(Military(Government(crown_actor=EMPEROR, king_actor=KING)))
@@ -150,6 +152,7 @@ class Reign:
         self.social = Society(self)
         self.genealogy = Genealogy(self.people, royal=True)
         self.family = Family(self)
+        self.assets = FamilyAssets(self)
 
     def _name_women(self):
         occupied = {p["name"] for p in self.people.values()}
@@ -178,6 +181,8 @@ class Reign:
                 )
         if self.family:
             self.family.death(actor)
+        if self.assets:
+            self.assets.death(actor)
         if p["post"]:
             post = self.posts[p["post"]]
             self.characters.duty_hours.pop(p["post"], None)
@@ -737,6 +742,8 @@ class Reign:
                         return
                     if self.family:
                         self.family.tick()
+                    if self.assets:
+                        self.assets.tick()
             else:
                 self.g.advance_to(nxt)
             for r in list(self.pending):
@@ -760,6 +767,8 @@ class Reign:
             self.social.command(action)
         elif kind == "family" and self.family:
             self.family.command(action)
+        elif kind == "assets" and self.assets:
+            self.assets.command(action)
         elif kind == "schedule":
             self.characters.schedule(action["actor"], action["plan"])
             self.log(self.people[action["actor"]]["name"] + " 调整每日安排。")

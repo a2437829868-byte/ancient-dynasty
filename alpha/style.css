@@ -238,3 +238,8 @@ dialog:has(#dossier){width:min(930px,95vw);padding:18px 22px 22px}
 .authority-right{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:11px;border-top:1px solid #e2dbc8;padding:7px 0}
 .authority-right p{margin:2px 0}.authority-right b{color:#405f50}
 @media(max-width:600px){.tree-viewport{max-height:340px}.authority-right{grid-template-columns:1fr;gap:3px}}
+
+.asset-entry{margin-bottom:6px}
+.asset-form [data-asset-field][hidden]{display:none}
+.asset-guarantee{padding:7px;border-inline-start:2px solid #9f8057;background:#f3ead8;margin-top:7px}
+.asset-form select,.asset-form input{max-width:100%;min-width:0}

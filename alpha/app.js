@@ -335,6 +335,134 @@ function authorityPanel(h){
    ${rows||'<section class="folio-box tree-box"><h3>现行任命与权力</h3><p class="muted">没有生效的任命记录。仅有爵位、身份或官资不产生普通行政权。</p></section>'}${examples}`;
 }
 
+const assetOwner=a=>a==="ZHOU"?"周氏族账":personName(a)+" · 个人私账";
+const assetMoney=n=>n===null?"未有已入账记录":num(n)+" 文";
+function assetAccount(a){
+ if(a.startsWith("转换/已到账个人赏款/"))return assetOwner(a.split("/").pop())+"原往来赏款";
+ if(a.startsWith("宗正族账/"))return "周氏族账";
+ if(a.startsWith("宗正私账/"))return assetOwner(a.split("/").pop());
+ return "非宗正账目";
+}
+function assetProperty(r){
+ const e=escapeGenealogy;
+ return `<div class="item">${pair(e(r.description),tag(e(r.category+" · "+r.status),r.status!=="有效"))}
+   <p>${e(r.id)} · ${e(assetOwner(r.owner))}${r.business?" · 登记号 "+e(r.business)+" · "+num(r.shares_bp/100)+"%":""}
+    ${r.quantity===null?"":" · "+num(r.quantity)+" "+e(r.unit)}</p>
+   <small>第 ${r.filed} 日登记 · ${e(r.source)}${r.closed===null?"":" · 第 "+r.closed+" 日核销 · "+e(r.closure)}</small></div>`;
+}
+function assetLoans(rows){
+ const e=escapeGenealogy;
+ return rows.map(r=>`<div class="item">
+  ${pair(e(r.id+" · "+assetMoney(r.principal)),tag(e(r.status),["逾期","冻结"].includes(r.status)))}
+  <p>债权人 ${e(assetOwner(r.creditor))} · 债务人 ${e(assetOwner(r.debtor))}</p>
+  <small>第 ${r.opened} 日放款 · 第 ${r.due} 日到期 · 凭据 ${e(r.source)} · 流水 ${e(r.issued)}</small>
+  ${r.settled?`<p>第 ${r.end_day} 日结清 · 付款：${e(assetOwner(r.payer))} · 流水 ${e(r.settled)}</p>`:""}
+  ${r.reason?`<p class="muted">${e(r.reason)}</p>`:""}
+  ${r.guarantee_id?`<div class="asset-guarantee"><strong>担保 ${e(r.guarantee_id)} · ${e(r.guarantee_status)}</strong>
+   <p>${e(assetOwner(r.guarantor))} · ${assetMoney(r.guarantee_amount)} · 第 ${r.guarantee_due} 日到期</p>
+   <small>第 ${r.guarantee_opened} 日登记 · ${e(r.guarantee_source)}${r.guarantee_end===null?"":" · 第 "+r.guarantee_end+" 日终结"}${r.guarantee_movement?" · 代偿流水 "+e(r.guarantee_movement):""}</small></div>`:""}
+ </div>`).join("")||'<p class="muted">没有可查的已申报借据。</p>';
+}
+function assetBook(book, title){
+ const e=escapeGenealogy;
+ const holdings=book.properties.filter(r=>r.category!=="商号份额").map(assetProperty).join("");
+ const shares=book.properties.filter(r=>r.category==="商号份额").map(assetProperty).join("");
+ const records=book.movements.map(r=>`<div class="item">${pair(e(r.direction+" "+assetMoney(r.amount)),tag(e(r.id)))}
+  <p>${e(assetAccount(r.source))} → ${e(assetAccount(r.dest))}</p>
+  <small>第 ${r.day} 日 · ${e(r.kind)} · ${e(r.evidence)}</small></div>`).join("");
+ return `<section class="folio-box tree-box"><div class="folio-title"><h3>${title}</h3>
+  ${tag(book.cash===null?"现金未见入账":assetMoney(book.cash))}</div>
+  <p class="muted">这里只是已入账、可核对的钱，不代表身家。登记田契或份额不增加现金。</p>
+  <details open><summary>已申报财产</summary>${holdings||'<p class="muted">没有已申报凭据；不是一无所有。</p>'}</details>
+  <details ${shares?"open":""}><summary>共同商号份额</summary>${shares||'<p class="muted">未见已申报商号份额。</p>'}</details>
+  <details ${book.loans.length?"open":""}><summary>债权、债务与担保</summary>${assetLoans(book.loans)}</details>
+  <details ${records?"open":""}><summary>钱粮流水</summary>${records||'<p class="muted">没有已入账现金流水。</p>'}</details></section>`;
+}
+function assetPanel(data,id){
+ const e=escapeGenealogy;
+ if(!data.available)return '<section class="folio-box"><h3>宗正资产簿</h3><p>本案无已登记宗籍授权，不能打开他人私账。</p></section>';
+ const unique=(rows=>[...new Map(rows.map(r=>[r.id,r])).values()]);
+ const deeds=unique([...data.personal.properties,...data.clan.properties]).filter(r=>r.status==="有效");
+ const loans=unique([...data.personal.loans,...data.clan.loans]).filter(r=>
+   ["有效","逾期"].includes(r.status)&&[r.creditor,r.debtor].some(a=>a===id||a==="ZHOU"));
+ const holderOpts=["ZHOU",...data.candidates].map(a=>'<option value="'+e(a)+'">'+e(assetOwner(a))+'</option>').join("");
+ const options=["登记财产",...(deeds.length?["核销财产"]:[]),...(data.receipts.length?["划入赏款"]:[]),"缴入族产","订立借据",...(loans.length?["办理还款"]:[])];
+ const input=(name, label, attrs)=>`<label data-asset-field="${name}">${label} <input name="${name}" ${attrs}></label>`;
+ const select=(name,label,opts)=>`<label data-asset-field="${name}">${label} <select name="${name}">${opts}</select></label>`;
+ const opt=(value,label)=>'<option value="'+e(value)+'">'+e(label)+'</option>';
+ const form=data.can_register?`<form id="assetForm" class="family-form asset-form">
+   <label>办理 <select name="op">${options.map(a=>opt(a,a)).join("")}</select></label>
+   ${select("category","资产分类",["私产","族产","商号份额"].map(a=>opt(a,a)).join(""))}
+   ${select("share_owner","持份主体",opt(id,assetOwner(id))+opt("ZHOU",assetOwner("ZHOU")))}
+   ${input("description","财物或商号名",'maxlength="96"')}
+   ${input("quantity","登记数量（可空）",'type="number" min="1" max="1000000000"')}
+   ${input("unit","登记单位（如亩、间）",'maxlength="12"')}
+   ${input("business","商号登记号",'maxlength="40"')}
+   ${input("share_percent","登记份额（%）",'type="number" min="0.01" max="100" step="0.01"')}
+   ${select("property_ref","财产记录",deeds.map(r=>opt(r.id,r.id+" · "+r.description)).join(""))}
+   ${select("receipt","已到账原赏款",data.receipts.map(r=>opt(r.id,r.id+" · "+assetMoney(r.amount)+" · 第 "+r.received+" 日收到")).join(""))}
+   ${select("creditor","债权人",holderOpts)}
+   ${select("debtor","债务人",holderOpts)}
+   ${input("amount","金额／本金（文）",'type="number" min="1" max="1000000000"')}
+   ${input("days","期限（日）",'type="number" min="1" max="365" value="30"')}
+   ${select("guarantor","担保主体",opt("","无担保")+holderOpts)}
+   ${input("guarantee_evidence","独立担保凭据",'maxlength="96"')}
+   <label data-asset-field="guarantee_attested" class="family-attest"><input type="checkbox" name="guarantee_attested"> 已核验担保方同意到期足额代偿</label>
+   ${select("loan_ref","办理归还的借据",loans.map(r=>opt(r.id,r.id+" · "+assetOwner(r.debtor)+" · "+assetMoney(r.principal))).join(""))}
+   <label>已核验凭据 <input name="evidence" minlength="3" maxlength="96" required placeholder="案卷编号或契书凭据"></label>
+   <label class="family-attest"><input type="checkbox" name="attested" required> 已核验当事人同意、族账代表权限与凭据</label>
+   <button type="submit" class="jade">登记并入簿</button>
+   <small>借据只涉及周氏宗族或成年宗室，按无息本金登记。到期自动校验，余额不足不调用任何公帑。现金划入只认已收到、未记入且仍有全额余额的本人赏款。没有待划入赏款时，可在其「互动」通过现有恩赏政务先实付。</small>
+  </form>`:"<p class='muted'>此案只能查阅。新登记须有在世成年宗室与天子合法权限。</p>";
+ return `<section class="folio-box tree-box"><div class="folio-title"><h3>宗正资产簿</h3>${profileSection("返回宗谱","宗谱")}</div>
+ <p>只列授权申报的凭据与宗正账，不读取其他私人往来。国库、内库、军需与王府公帑均不入私账。</p>${form}</section>`+
+ assetBook(data.personal,"本人已申报私产")+assetBook(data.clan,"已申报周氏族产");
+}
+function wireAssets(id){
+ const form=$("assetForm");
+ if(!form)return;
+ const f=form.elements;
+ f.debtor.value=id;
+ const required=new Set(["description","business","share_percent","property_ref","receipt","creditor","debtor","amount","days","guarantee_evidence","guarantee_attested","loan_ref"]);
+ const fields=[...form.querySelectorAll("[data-asset-field]")];
+ const refresh=()=>{
+   const op=f.op.value, cat=f.category.value;
+   const show={
+    "登记财产":["category","description",...(cat==="商号份额"?["share_owner","business","share_percent"]:["quantity","unit"])],
+    "核销财产":["property_ref"],"划入赏款":["receipt"],"缴入族产":["amount"],
+    "订立借据":["creditor","debtor","amount","days","guarantor",...(f.guarantor.value?["guarantee_evidence","guarantee_attested"]:[])],
+    "办理还款":["loan_ref"]}[op]||[];
+   fields.forEach(el=>{
+     const key=el.dataset.assetField,on=show.includes(key),ctrl=f[key];el.hidden=!on;ctrl.disabled=!on;ctrl.required=on&&required.has(key);
+   });
+ };
+ f.op.onchange=f.category.onchange=f.guarantor.onchange=refresh;refresh();
+ form.onsubmit=async ev=>{
+   ev.preventDefault();
+   const action={kind:"assets",actor:id,op:f.op.value,evidence:f.evidence.value,attested:f.attested.checked};
+   if(action.op==="登记财产"){
+      action.category=f.category.value;
+      action.owner=action.category==="族产"?"ZHOU":action.category==="商号份额"?f.share_owner.value:id;
+      action.description=f.description.value;
+      if(action.category==="商号份额"){
+          action.business=f.business.value;action.shares_bp=Math.round(Number(f.share_percent.value)*100);
+      }else if(f.quantity.value||f.unit.value){
+          action.quantity=Number(f.quantity.value);action.unit=f.unit.value;
+      }
+   }
+   if(action.op==="核销财产")action.ref=f.property_ref.value;
+   if(action.op==="划入赏款")action.receipt=f.receipt.value;
+   if(action.op==="缴入族产"||action.op==="订立借据")action.amount=Number(f.amount.value);
+   if(action.op==="订立借据"){
+     action.creditor=f.creditor.value;action.debtor=f.debtor.value;action.days=Number(f.days.value);
+     action.guarantor=f.guarantor.value;action.guarantee_evidence=f.guarantee_evidence.value;
+     action.guarantee_attested=f.guarantee_attested.checked;
+   }
+   if(action.op==="办理还款")action.ref=f.loan_ref.value;
+   await act(action);await profile(id,"宗正资产簿");
+ };
+}
+
 function profileOverview(id,p,s,x){
  const e=escapeGenealogy;
  const king=id===S.prince;
@@ -412,7 +540,7 @@ async function profile(id,section="总览",task=""){
    if(!res.ok)throw Error(x.error);
  }catch(err){notify(err.message);return}
  if(request!==profileRequest)return;
- const page=section==="权责"?"总览":["总览","宗谱","履历","互动"].includes(section)?section:detailSections.includes(section)||section==="详情"?"详情":"关系";
+ const page=section==="宗正资产簿"?"宗谱":section==="权责"?"总览":["总览","宗谱","履历","互动"].includes(section)?section:detailSections.includes(section)||section==="详情"?"详情":"关系";
  const view=section==="详情"?"能力":section==="关系"?"社会身份":section;
  const primary=["总览","关系","宗谱","履历","详情","互动"];
  const secondary=page==="关系"?[...relationSections,"政权树"]:page==="详情"?detailSections:[];
@@ -421,7 +549,8 @@ async function profile(id,section="总览",task=""){
  section=view;
  if(section==="总览")body=profileOverview(id,p,s,x);
  else if(section==="互动")body=profileInteractions(id,p,s,x);
- else if(section==="宗谱")body=genealogyPanel(id,x.genealogy,x.hierarchy);
+ else if(section==="宗谱")body=(x.assets.available?`<div class="folio-shortcuts asset-entry">${profileSection("查看宗正资产簿","宗正资产簿")}</div>`:"")+genealogyPanel(id,x.genealogy,x.hierarchy);
+ else if(section==="宗正资产簿")body=assetPanel(x.assets,id);
  else if(section==="政权树")body=governmentTree(id,x.hierarchy.government);
  else if(section==="权责")body=authorityPanel(x.hierarchy.authority);
  else if(socialTabs.includes(section))body=socialPanel(id,x,section);
@@ -490,6 +619,7 @@ async function profile(id,section="总览",task=""){
    display("行政");
  }
  if($("taskName"))$("taskName").onchange=e=>profile(id,"任务",e.target.value);
+ wireAssets(id);
  if($("genealogyTree")){
    const modes=[...dossier.querySelectorAll("[data-gene-tree]")];
    const chooseMode=mode=>{
