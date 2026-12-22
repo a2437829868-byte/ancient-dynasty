@@ -73,6 +73,7 @@ class Reign:
         self.genealogy = None
         self.family = None
         self.assets = None
+        self.asset_replay_until = 0
         self.social_start = 0
         self.aliases = {}
         self.e = Economy(Military(Government(crown_actor=EMPEROR, king_actor=KING)))
@@ -756,8 +757,10 @@ class Reign:
             if nxt == first(m + 1):
                 self._month(m)
 
-    def act(self, action):
+    def act(self, action, *, replay_asset_record=False):
         kind = action["kind"]
+        if kind == "assets" and not replay_asset_record:
+            raise ValueError("家产与经营为只读；旧版手填案卷仅在回放旧档时处理。")
         if self.characters and self.characters.ended:
             raise ValueError("本局已结束")
         charge = self.characters and kind not in ("advance", "schedule")
@@ -769,6 +772,7 @@ class Reign:
             self.family.command(action)
         elif kind == "assets" and self.assets:
             self.assets.command(action)
+            self.asset_replay_until = len(self.actions) + 1
         elif kind == "schedule":
             self.characters.schedule(action["actor"], action["plan"])
             self.log(self.people[action["actor"]]["name"] + " 调整每日安排。")

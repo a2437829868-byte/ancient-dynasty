@@ -240,6 +240,9 @@ dialog:has(#dossier){width:min(930px,95vw);padding:18px 22px 22px}
 @media(max-width:600px){.tree-viewport{max-height:340px}.authority-right{grid-template-columns:1fr;gap:3px}}
 
 .asset-entry{margin-bottom:6px}
-.asset-form [data-asset-field][hidden]{display:none}
 .asset-guarantee{padding:7px;border-inline-start:2px solid #9f8057;background:#f3ead8;margin-top:7px}
-.asset-form select,.asset-form input{max-width:100%;min-width:0}
+
+.wealth-ledger{background:#edf0e4;border:1px solid #d7dbc8;padding:9px;border-radius:5px;margin:9px 0}
+.wealth-ledger h4{margin:0 0 4px;color:#254d40}
+.wealth-scope{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 12px;margin:9px 0}
+.wealth-scope dt{color:#365c4b;font-weight:700}.wealth-scope dd{margin:0;overflow-wrap:anywhere}

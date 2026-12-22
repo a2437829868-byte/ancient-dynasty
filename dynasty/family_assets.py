@@ -68,7 +68,7 @@ class FamilyAssets:
         )
         self.e._move(key,source,target,"文",amount)
 
-    def receipts(self, actor):
+    def awards(self, actor):
         if (actor not in self.game.people or actor == self.game.emperor or
             not self.game.family.royal(actor)):
             return []
@@ -82,11 +82,15 @@ class FamilyAssets:
                AND d.recipient=e.target AND d.delivered=1 ORDER BY d.arrival DESC,e.id""",
             (self.game.emperor,actor),
         )
-        seen={r[0] for r in self.db.execute(
-            "SELECT award FROM family_award_receipt WHERE holder=?", (actor,)
-        )}
-        return [dict(id=i,issued=day,amount=value*1000,received=arrival)
-                for i,day,value,arrival in rows if i not in seen]
+        posted=dict(self.db.execute(
+            "SELECT award,movement FROM family_award_receipt WHERE holder=?", (actor,)
+        ))
+        return [dict(id=i,issued=day,amount=value*1000,received=arrival,
+                     posted_to_old_book=posted.get(i)) for i,day,value,arrival in rows]
+
+    def receipts(self, actor):
+        """旧版回放可用的赏款凭据；新玩法不再手动划账。"""
+        return [r for r in self.awards(actor) if not r["posted_to_old_book"]]
 
     def _award(self, key, actor, receipt, proof):
         row=next((r for r in self.receipts(actor) if r["id"]==receipt),None)
@@ -299,11 +303,23 @@ class FamilyAssets:
         return dict(owner=owner,cash=self._cash(owner) if exists else None,
                     properties=props,loans=loans,movements=moves)
 
+    def _paid_cash(self, actor):
+        """财政库里真正发到个人账户的资金；不读取年俸估算或私人关系往来总额。"""
+        account="私产/"+actor
+        cash=self.db.execute(
+            "SELECT qty FROM balance WHERE account=? AND asset='文'", (account,)
+        ).fetchone()
+        moves=self._rows(
+            """SELECT j.id,j.day,j.kind,m.qty amount,m.asset FROM movement m
+               JOIN journal j ON m.cmd=j.id WHERE m.dest=? AND m.asset='文'
+               AND j.kind='stipend' ORDER BY j.day DESC,m.id DESC LIMIT 20""",
+            (account,),
+        )
+        return dict(cash=cash[0] if cash else None,movements=moves)
+
     def visible(self, actor):
         if not self.game.family.royal(actor):
-            return dict(available=False)
-        candidates=[k for k,p in self.game.people.items() if p["alive"] and p["age"]>=18 and self.game.family.royal(k)]
-        return dict(available=True,can_register=actor in candidates and not self.game.characters.ended and
-                    self.game.g.can(self.game.emperor,"裁定国政","全国"),
-                    personal=self._book(actor),clan=self._book(CLAN),
-                    receipts=self.receipts(actor),candidates=candidates)
+            return dict(available=False,read_only=True)
+        return dict(available=True,read_only=True,personal=self._book(actor),
+                    clan=self._book(CLAN),paid_cash=self._paid_cash(actor),
+                    awards=self.awards(actor))

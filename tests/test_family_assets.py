@@ -19,7 +19,7 @@ class FamilyAssetsTests(unittest.TestCase):
 
     def record(self, op, actor=None, **extra):
         self.g.act(dict(kind="assets",op=op,actor=actor or self.a,
-            evidence=extra.pop("evidence",f"宗正簿/{len(self.g.actions)+1}"),attested=True,**extra))
+            evidence=extra.pop("evidence",f"宗正簿/{len(self.g.actions)+1}"),attested=True,**extra), replay_asset_record=True)
 
     def advance(self, n):
         for _ in range(n):
@@ -147,7 +147,7 @@ class FamilyAssetsTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.record("订立借据",creditor=self.a,debtor=self.b,guarantor=self.c,amount=1000,days=2)
         self.g.g.unavailable.add(self.e)
-        self.assertFalse(self.g.assets.visible(self.a)["can_register"])
+        self.assertTrue(self.g.assets.visible(self.a)["read_only"])
         with self.assertRaises(ValueError):
             self.record("缴入族产",amount=1000)
         self.assertEqual(before,list(self.g.e.db.execute("SELECT * FROM entries")))
