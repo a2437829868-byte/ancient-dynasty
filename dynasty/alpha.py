@@ -37,8 +37,8 @@ def portrait_url(actor, person, seed):
     return f"/portraits/{actor}.webp"
 
 
-def fingerprint(legacy=False, previous=False, previous_family=False, previous_names=False, previous_assets=False):
-    salt = b"reign-1" if legacy else b"reign-3" if previous else b"reign-4" if previous_family else b"reign-5" if previous_names else b"reign-6" if previous_assets else b"reign-7"
+def fingerprint(legacy=False, previous=False, previous_family=False, previous_names=False, previous_assets=False, previous_wealth=False):
+    salt = b"reign-1" if legacy else b"reign-3" if previous else b"reign-4" if previous_family else b"reign-5" if previous_names else b"reign-6" if previous_assets else b"reign-7" if previous_wealth else b"reign-8"
     h = hashlib.sha256(salt)
     files = ["offices.db", "military.db", "economy.db", "zhonghua.json"]
     if not legacy:
@@ -105,7 +105,8 @@ class Session:
         data = json.loads(self.source(slot).read_text(encoding="utf8"))
         old = data["version"] == fingerprint(legacy=True)
         v6 = fingerprint(previous_assets=True)
-        if not old and data["version"] not in (self.version, fingerprint(previous=True), fingerprint(previous_family=True), fingerprint(previous_names=True), v6, V2):
+        v7 = fingerprint(previous_wealth=True)
+        if not old and data["version"] not in (self.version, fingerprint(previous=True), fingerprint(previous_family=True), fingerprint(previous_names=True), v6, v7, V2):
             raise ValueError("开局模板或版本不同")
         count = len(data["actions"]) if old else data.get("migration", 0)
         if not 0 <= count <= len(data["actions"]):
@@ -113,9 +114,9 @@ class Session:
         start = len(data["actions"]) if old or data["version"] == V2 else data.get("social_start", 0)
         if not count <= start <= len(data["actions"]):
             raise ValueError("关系库迁移点无效")
-        names_version = data["names_version"] if data["version"] in (self.version, fingerprint(previous_names=True), v6) else 1
+        names_version = data["names_version"] if data["version"] in (self.version, fingerprint(previous_names=True), v6, v7) else 1
         asset_until = (len(data["actions"]) if data["version"] == v6 else
-                       data.get("asset_replay_until", 0) if data["version"] == self.version else 0)
+                       data.get("asset_replay_until", 0) if data["version"] in (self.version, v7) else 0)
         if type(asset_until) is not int or not 0 <= asset_until <= len(data["actions"]):
             raise ValueError("旧版资产回放区段无效")
         game = Reign(data["seed"], legacy=bool(start), names_version=names_version)
@@ -184,6 +185,7 @@ class Session:
         data["genealogy"] = g.genealogy.profile(a, g.g.day, g.emperor)
         data["genealogy"]["family"] = g.family.visible(a)
         data["assets"] = g.assets.visible(a)
+        data["estate"] = g.estates.visible(a)
         data["hierarchy"] = dossier_hierarchy(g, a, g.emperor, data["genealogy"], data["social"]["roles"])
         if debug:
             data["debug"] = g.social.debug(a)

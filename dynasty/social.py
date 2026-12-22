@@ -150,8 +150,9 @@ class Society:
                     self.link(a, sub, "上官", "差遣/" + key)
         if head:
             self.link(head, a, "上官", "差遣/" + seat)
-        if area in self.royal_units and self.people[K]["alive"]:
-            self.link(K, a, "主将", "军籍/" + seat)
+        prince = self.game.prince
+        if area in self.royal_units and prince and self.people[prince]["alive"]:
+            self.link(prince, a, "主将", "军籍/" + seat)
         if province:
             for key in province["team"]:
                 other = self.game.posts[key]["actor"]
@@ -204,7 +205,7 @@ class Society:
             self.cache(x, y)
             if y == a and not source.startswith("共事/"):
                 role = (
-                    ("故将" if x == K else "旧部")
+                    ("故将" if x == self.game.prince else "旧部")
                     if source.startswith("军籍/")
                     else ("旧主" if source == "差遣/" + seat else "故吏")
                 )
@@ -598,12 +599,12 @@ class Society:
         if order not in ("政令", "调骑", "削藩"):
             raise ValueError("未知命令")
         g = self.game
-        if order != "政令" and a != K:
+        if order != "政令" and a != g.prince:
             raise ValueError("须为西凉王")
         right = {"政令": "裁定国政", "调骑": "批准调兵", "削藩": "下达节制令"}[order]
         legal = g.g.can(C, right, "全国")
         if order == "调骑":
-            legal = legal and g.g.can(K, "统领西凉铁骑", "凉州")
+            legal = legal and g.g.can(g.prince, "统领西凉铁骑", "凉州")
         if not legal or a in g.g.unavailable or not self.people[a]["post"]:
             return {"choice": "不可执行", "parts": {}}
         rel = self.get(a, C)
@@ -624,7 +625,7 @@ class Society:
         for patron, n in patrons:
             interest += self.get(a, patron)["政治理想认同"] * n / 1000
         context = {}
-        if a == K:
+        if a == g.prince:
             threat = limit(100 - g.provinces["凉州"]["order"] + 30)
             reliance = limit(
                 100 * (g.debt[0] + g.royal_pay) / (g.funds["王府"] + g.royal_pay + g.debt[0])
@@ -640,7 +641,7 @@ class Society:
                         r[0]
                         for r in self.sql(
                             "select e.value from social_event e join memory m on e.id=m.event where e.kind='拨付军资' and m.owner=? and m.received>=?",
-                            K,
+                            a,
                             self.day - 365,
                         )
                     )
@@ -914,7 +915,7 @@ class Society:
             "loyalties": list(self.sql("select object,target,value from allegiance where actor=?", a)),
             "orders": {
                 order: self.evaluate(a, order)
-                for order in (["政令", "调骑", "削藩"] if a == K else ["政令"])
+                for order in (["政令", "调骑", "削藩"] if a == self.game.prince else ["政令"])
             }
             if a != C
             else {},

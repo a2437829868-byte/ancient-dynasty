@@ -321,7 +321,7 @@ function authorityPanel(h){
    在册${e(h.mandate.troops)} ${num(h.mandate.strength)} 骑 · ${h.mandate.troop_active?"现行统领权":"统领权当前不生效"} ·
    ${h.mandate.staff_active?"现行地方任免权":"地方任免权当前不生效"}</p>`:"";
  const command=h.commands.map(c=>`<div class="item">${pair(e(c.action),tag(c.ready?"天子可办理":"暂不可办理",!c.ready))}
- <p>${e(c.description)}</p>${c.ready?(c.route==="节制"?openSocial(S.prince,"互动","查看西凉王节制"):`<span class="folio-shortcuts">${navBtn(c.route,"前往"+c.route)} ${c.route==="御前奏折"?navBtn("钱粮财政","查看钱粮政务")+profileSection("查宗正案卷","宗谱"):""}</span>`):`<small>${e(c.reason)}</small>`}</div>`).join("");
+ <p>${e(c.description)}</p>${c.ready?(c.route==="节制"?(S.prince?openSocial(S.prince,"互动","查看西凉王节制"):"王爵空缺，节制令保留"):`<span class="folio-shortcuts">${navBtn(c.route,"前往"+c.route)} ${c.route==="御前奏折"?navBtn("钱粮财政","查看钱粮政务")+profileSection("查宗正案卷","宗谱"):""}</span>`):`<small>${e(c.reason)}</small>`}</div>`).join("");
  const rows=h.appointments.map(t=>`<section class="folio-box tree-box"><div class="folio-title"><h3>${e(t.title)} · ${e(t.mode)}</h3>${tag(e(t.scope))}</div>
     <p>${e(t.description||"以实际任命条目为准。")}</p><small>任命 #${t.id} · 第 ${t.start} 日起 · ${t.issuer?"签发："+e(personName(t.issuer)):"开局在册任命"}</small>
     ${t.rights.map(r=>`<div class="authority-right"><div>${pair(e(r.action),tag(e(r.state),r.state!=="生效"))}<small>${e(r.reason)}</small></div>
@@ -459,6 +459,41 @@ function profileInteractions(id,p,s,x){
  </section><section class="folio-box folio-wide">${socialPanel(id,x,"人际关系",true)}</section></div>`;
 }
 
+function estatePanel(actor,data){
+ const e=escapeGenealogy;
+ if(!data)return '<p class="muted">此人物没有可查宗正清算案卷。</p>';
+ const name=id=>id==="ZHOU"?"周氏族账":personName(id);
+ const options=(rows,display)=>rows.map(r=>`<option value="${e(r.id??r)}">${e(display(r))}</option>`).join("");
+ const draft=(op,label,fields="")=>!S.ended?`<form class="family-form" data-estate-op="${op}"><h4>${label}</h4>${fields}
+   <label>凭据 <input name="evidence" minlength="3" maxlength="80" required></label>
+   <label class="family-attest"><input type="checkbox" name="attested" required> 已核验合法案牍、当事人同意或正式裁定</label>
+   <button class="jade" type="submit">核准${op}</button></form>`:"";
+ const select=(field,label,rows,display)=>`<label>${label}<select name="${field}" required><option value="">请选择</option>${options(rows,display)}</select></label>`;
+ const childs=data.children.map(a=>entry(a)).filter(Boolean), adults=childs.filter(p=>p.age>=18);
+ const available=data.properties.filter(p=>p.category!=="族产");
+ const pending=data.debts.filter(d=>d.estate_paid===null);
+ const receivables=data.debts.map(d=>pair(e(d.id+" · "+name(d.debtor)+" → "+name(d.creditor)),
+     e(d.estate_paid===null?"冻结 · "+num(d.principal)+" 文":"已清算 · "+num(d.estate_paid)+" 文"))).join("");
+ const split=data.living&&adults.length&&available.length?draft("分家","分家 · 已登记财物",
+     select("other","成年子女",adults,p=>p.name)+
+     select("ref","在册私产或商号份额",available,p=>p.description)):"";
+ const claims=!data.living&&pending.length?draft("清偿遗债","清算冻结借据",
+     select("ref","选一笔已知借据",pending,d=>d.id+" · "+name(d.debtor)+" → "+name(d.creditor)+" · "+num(d.principal)+" 文")):"";
+ const custody=!data.living&&!childs.length?'<p class="muted">无已知在册子女；遗产保全，不自动充公。</p>':"";
+ const divided=data.case?JSON.parse(data.case.verdict):null;
+ const distribution=divided?`<p>已按第 ${data.case.settled} 日案牍分配：${e(divided.heirs.map(name).join("、"))}；现钱 ${num(divided.cash)} 文、俸粮 ${num(divided.grain??0)} 克，财物 ${divided.properties} 项。</p>`:
+   !data.living&&childs.length&&!pending.length?draft("分配遗产","结案分配 · 现钱均分",
+      childs.length>1&&available.length?select("other","已裁定的整项财物受领人",childs,p=>p.name):""):"";
+ const investiture=data.title?`<p>已承袭：${link(data.title.heir)} · 第 ${data.title.day} 日。</p>`:
+   data.may_succeed&&adults.length?draft("承袭西凉王","爵位交割 · 不随私产分配",
+       select("other","已具合法承袭凭据的成年子女",adults,p=>p.name)):"";
+ return `<section class="folio-box"><h3>分家与遗产清算</h3><p>只处理已有凭据的私产、实际到账款项和冻结借据，不动公帑、族产或他人官职。</p>
+   <p>已知可核对私账余额：${num(data.cash)} 文、俸粮 ${num(data.grain)} 克 · 在册子女：${childs.map(p=>link(p.id)).join("、")||"未载"}</p>
+   ${custody}${receivables}${split}${claims}${distribution}${investiture}
+   ${data.partitions.map(r=>pair(e("分家 · "+r.source),e("第 "+r.day+" 日"))).join("")}
+ </section>`;
+}
+
 async function profile(id,section="总览",task=""){
  pause();
  const request=++profileRequest;
@@ -472,7 +507,7 @@ async function profile(id,section="总览",task=""){
    if(!res.ok)throw Error(x.error);
  }catch(err){notify(err.message);return}
  if(request!==profileRequest)return;
- const page=section==="家产与经营"?"宗谱":section==="权责"?"总览":["总览","宗谱","履历","互动"].includes(section)?section:detailSections.includes(section)||section==="详情"?"详情":"关系";
+ const page=(section==="家产与经营"||section==="分家与遗产清算")?"宗谱":section==="权责"?"总览":["总览","宗谱","履历","互动"].includes(section)?section:detailSections.includes(section)||section==="详情"?"详情":"关系";
  const view=section==="详情"?"能力":section==="关系"?"社会身份":section;
  const primary=["总览","关系","宗谱","履历","详情","互动"];
  const secondary=page==="关系"?[...relationSections,"政权树"]:page==="详情"?detailSections:[];
@@ -482,7 +517,8 @@ async function profile(id,section="总览",task=""){
  if(section==="总览")body=profileOverview(id,p,s,x);
  else if(section==="互动")body=profileInteractions(id,p,s,x);
  else if(section==="宗谱")body=(x.assets.available?`<div class="folio-shortcuts asset-entry">${profileSection("家产与经营","家产与经营")}</div>`:"")+genealogyPanel(id,x.genealogy,x.hierarchy);
- else if(section==="家产与经营")body=assetPanel(x.assets);
+ else if(section==="家产与经营")body=(x.estate?profileSection("查看分家与遗产清算","分家与遗产清算"):"")+assetPanel(x.assets);
+ else if(section==="分家与遗产清算")body=estatePanel(id,x.estate);
  else if(section==="政权树")body=governmentTree(id,x.hierarchy.government);
  else if(section==="权责")body=authorityPanel(x.hierarchy.authority);
  else if(socialTabs.includes(section))body=socialPanel(id,x,section);
@@ -561,6 +597,13 @@ async function profile(id,section="总览",task=""){
    modes.forEach(b=>b.onclick=()=>chooseMode(b.dataset.geneTree));
    chooseMode(genealogyMode);
  }
+ dossier.querySelectorAll("[data-estate-op]").forEach(form=>form.onsubmit=async ev=>{
+   ev.preventDefault();
+   const data=Object.fromEntries(new FormData(form));
+   await act({kind:"estate",actor:id,op:form.dataset.estateOp,other:data.other||null,
+     ref:data.ref||null,evidence:data.evidence,attested:form.elements.attested.checked});
+   await profile(id,"分家与遗产清算");
+ });
  if($("familyForm")){
    const form=$("familyForm"), other=form.elements.other, op=form.elements.op;
    const sync=()=>{

@@ -2,13 +2,14 @@
 
 from random import Random
 
-from .authority import Government
+from .authority import Government, KING as KING_OFFICE
 from .characters import Characters
 from .demo import snapshot
 from .economy import Economy
 from .endowment import SHI
 from .family import Family
 from .family_assets import FamilyAssets
+from .estates import Estates
 from .genealogy import Genealogy
 from .military import Military
 from .names import woman_name
@@ -74,6 +75,7 @@ class Reign:
         self.family = None
         self.assets = None
         self.asset_replay_until = 0
+        self.estates = None
         self.social_start = 0
         self.aliases = {}
         self.e = Economy(Military(Government(crown_actor=EMPEROR, king_actor=KING)))
@@ -154,6 +156,39 @@ class Reign:
         self.genealogy = Genealogy(self.people, royal=True)
         self.family = Family(self)
         self.assets = FamilyAssets(self)
+        self.estates = Estates(self)
+
+    @property
+    def prince(self):
+        return self.posts[self.provinces["凉州"]["seat"]]["actor"]
+
+    def royal_predecessor(self):
+        if self.prince is not None:
+            return None
+        row = self.g.db.execute(
+            "SELECT actor FROM tenure WHERE office=? AND stop<=? ORDER BY id DESC LIMIT 1",
+            (KING_OFFICE,self.g.day),
+        ).fetchone()
+        return row[0] if row else None
+
+    def succeed_king(self, predecessor, heir):
+        if (self.royal_predecessor() != predecessor or self.people[predecessor]["alive"]
+            or not self.people[heir]["alive"] or self.people[heir]["post"]):
+            raise ValueError("爵位未空缺、前任不符或承袭人另有现任差遣")
+        seat = self.provinces["凉州"]["seat"]
+        self.characters.flush(heir)
+        self.characters.settle_practice(heir)
+        tenure = self.g.inherit(predecessor, heir)
+        self.posts[seat].update(actor=heir, tenure=tenure)
+        self.people[heir]["post"] = seat
+        self.people[heir]["career"].append(date(self.g.day) + "　承袭西凉王")
+        self._pay(heir)
+        self.characters.assign(heir)
+        self.social.assign(seat, heir)
+        for key, post in self.posts.items():
+            if post["actor"] and post["area"] in self.social.royal_units:
+                self.social.link(heir, post["actor"], "主将", "军籍/" + key)
+        self.log(self.people[heir]["name"] + "承袭西凉王；兵籍未增，朝廷节制令照旧。")
 
     def _name_women(self):
         occupied = {p["name"] for p in self.people.values()}
@@ -773,6 +808,8 @@ class Reign:
         elif kind == "assets" and self.assets:
             self.assets.command(action)
             self.asset_replay_until = len(self.actions) + 1
+        elif kind == "estate" and self.estates:
+            self.estates.command(action)
         elif kind == "schedule":
             self.characters.schedule(action["actor"], action["plan"])
             self.log(self.people[action["actor"]]["name"] + " 调整每日安排。")
@@ -813,10 +850,10 @@ class Reign:
             right = action["right"]
             if type(action["enabled"]) is not bool:
                 raise ValueError("节制状态无效")
-            before = right in self.g.powers(KING, "凉州")
+            before = right in self.g.powers(self.prince, "凉州")
             self.g.restrain(EMPEROR, right, action["enabled"])
-            if self.social and before != (right in self.g.powers(KING, "凉州")):
-                self.social.incident(KING, "下诏节制" if action["enabled"] else "解除节制", right)
+            if self.social and before != (right in self.g.powers(self.prince, "凉州")):
+                self.social.incident(self.prince, "下诏节制" if action["enabled"] else "解除节制", right)
             self.log(("下诏节制" if action["enabled"] else "解除节制") + "西凉王 · " + right)
         else:
             raise ValueError("命令无效")
@@ -827,7 +864,7 @@ class Reign:
     def state(self):
         return {
             "emperor": EMPEROR,
-            "prince": KING,
+            "prince": self.prince,
             "ended": bool(self.characters and self.characters.ended),
             "hours": self.characters.rows[EMPEROR]["schedule"]["work"]
             - self.characters.rows[EMPEROR]["spent"]
@@ -852,7 +889,7 @@ class Reign:
             "extra": self.decisions,
             "sales": self.sales,
             "transfers": self.transfers,
-            "king": sorted(self.g.powers(KING, "凉州")),
+            "king": sorted(self.g.powers(self.prince, "凉州")),
             "share": self.share,
             "revision": len(self.actions),
         }

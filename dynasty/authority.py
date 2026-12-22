@@ -181,13 +181,18 @@ class Government:
 
     def inherit(self, predecessor, heir):
         """仅由继承结算调用，传入已确定的合法继承人。"""
-        old = next(t for t in self._active() if t["office"] == KING)
-        if (predecessor != old["actor"] or heir == predecessor or not self.mandate["hereditary"]
+        old = next((t for t in self._active() if t["office"] == KING), None)
+        if old is None and predecessor in self.unavailable:
+            old = self.db.execute(
+                "SELECT * FROM tenure WHERE office=? AND stop<=? ORDER BY id DESC LIMIT 1",
+                (KING, self.day),
+            ).fetchone()
+        if (not old or predecessor != old["actor"] or heir == predecessor or not self.mandate["hereditary"]
                 or not self.db.execute("SELECT 1 FROM person WHERE id=?", (heir,)).fetchone()
-                or self.can(heir, "任免百官", "全国")):
+                or heir in self.unavailable or self.can(heir, "任免百官", "全国")):
             raise ValueError("承袭人或前任无效")
         with self.db:
-            self.db.execute("UPDATE tenure SET stop=? WHERE id=?", (self.day, old["id"]))
+            self.db.execute("UPDATE tenure SET stop=? WHERE id=? AND stop IS NULL", (self.day, old["id"]))
             return self._grant(heir, KING, old["area"], "实授", None, predecessor)
 
     def compensation(self, actor, *, frontier=False, wartime=False):
