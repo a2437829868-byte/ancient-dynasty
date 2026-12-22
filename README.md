@@ -6,7 +6,15 @@
 
 ## [中华帝国经济与财政制度大纲](docs/economy.md)
 
-第一稿涵盖人口、土地、产业、郡市、商路、金融和财政。可直接查看[钱粮分账试算](docs/economy.md#budget)与[西凉财政待定项](docs/economy.md#liang)。当前版本尚未实现经济数据库。
+[经济与财政数据库](data/economy.db) · [接口与运行示例](docs/economy-api.md) · [钱粮分账试算](docs/economy.md#budget) · [西凉财政](docs/economy.md#liang)
+
+143 个郡市、81 种商品。按郡查人口与地力，征税、拨粮、发饷、撮合订单、组织商运。西凉王府的公帑与王爵私俸分账。
+
+~~~sh
+python -m dynasty.economy
+python -m dynasty.economy --area 武威郡
+python -m dynasty.economy --price 颍川郡 麦
+~~~
 
 ## [中华帝国军制大纲](docs/military.md)
 
@@ -66,7 +74,7 @@ python -m unittest discover -s tests -v
 
 第 0 日，州仓有粮 1000 石，边仓有粮 100 石。持有州仓调粮授权的官员发运 300 石。第 1 日这批粮仍在途中，第 2 日才可供边仓使用。试着在 `dynasty/__main__.py` 中改变调粮数或授权范围，观察拒绝原因。
 
-当前版本为 0.0.5，提供军籍、军令和府兵动员、官制数据库、运行时授权、待遇试算、开局数据和调粮示例。数据均为演示值，尚无交互界面、存档或完整朝代剧本。
+当前版本为 0.0.6，提供经济与财政数据库、军籍、军令和府兵动员、官制数据库、运行时授权、待遇试算、开局数据和调粮示例。数据均为演示值，尚无交互界面、存档或完整朝代剧本。
 
 ## 开发约定
 
