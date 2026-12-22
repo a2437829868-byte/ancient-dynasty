@@ -2,12 +2,15 @@
 
 from random import Random
 
+from .authority import Government
+from .characters import Characters
 from .demo import snapshot
 from .economy import Economy
 from .endowment import SHI
+from .military import Military
 
-KING = "初代西凉王"
-EMPEROR = "天子"
+KING = "P0023"
+EMPEROR = "P0001"
 FINANCE = "户部/户部尚书"
 MONTHS = ["正", "二", "三", "四", "五", "六", "七", "八", "九", "十", "十一", "十二"]
 RULERS = [
@@ -49,12 +52,17 @@ def part(total, month):
 
 
 class Reign:
-    def __init__(self, seed=617):
+    def __init__(self, seed=617, *, legacy=False):
         if type(seed) is not int or not 0 <= seed <= 99999999:
             raise ValueError("种子须为零至八位正整数")
         self.seed = seed
         self.rng = Random(seed)
-        self.e = Economy()
+        self.emperor = EMPEROR
+        self.characters = None
+        self.month_hours = 0
+        self.migration = 0
+        self.aliases = {}
+        self.e = Economy(Military(Government(crown_actor=EMPEROR, king_actor=KING)))
         self.g = self.e.gov
         self.m = self.e.m
         self.actions = []
@@ -120,6 +128,28 @@ class Reign:
         for index in range(3):
             self._memorial(index)
         self.g.db.commit()
+        if not legacy:
+            self.upgrade()
+
+    def upgrade(self):
+        self.migration = len(self.actions)
+        self.characters = Characters(self)
+
+    def vacate(self, actor, cause):
+        p = self.people[actor]
+        if p["post"]:
+            post = self.posts[p["post"]]
+            self.characters.duty_hours.pop(p["post"], None)
+            self.g.db.execute(
+                "UPDATE tenure SET stop=? WHERE actor=? AND stop IS NULL", (self.g.day, actor)
+            )
+            self.g.db.commit()
+            post.update(actor=None, tenure=None)
+            p["post"] = None
+        p.update(pay=0, rice=0)
+        p["career"].append(date(self.g.day) + "　身故 · " + cause)
+        if actor == EMPEROR:
+            self.log("天子驾崩，本局结束。可读取存档或另开新局。")
 
     def close(self):
         for db in (self.e.db, self.m.db, self.g.db):
@@ -163,6 +193,9 @@ class Reign:
             "pay": 0,
             "rice": 0,
         }
+        if actor in self.people:
+            raise ValueError("人物编号冲突")
+        self.aliases[{EMPEROR: "天子", KING: "初代西凉王"}.get(actor, name)] = actor
         self.people[actor] = p
         return p
 
@@ -192,7 +225,9 @@ class Reign:
             kind = "武" if row["kind"] == "武" else "文"
             rank = row["grade_no"] or 2
             name = name or newname(kind)
-            actor = {"封王/西凉王": KING, "朝廷/皇帝": EMPEROR}.get(office, name)
+            actor = {"封王/西凉王": KING, "朝廷/皇帝": EMPEROR}.get(
+                office, f"P{len(self.people) + 1:04d}"
+            )
             lock = actor in (KING, EMPEROR)
             p = self._person(actor, name, "宗室" if lock else kind, None if actor == EMPEROR else rank)
             if lock:
@@ -229,7 +264,7 @@ class Reign:
 
         seat("朝廷/皇帝", name="周承钧")
         seat(FINANCE, name="谢怀瑾")
-        self.people["谢怀瑾"].update(finance=88, admin=83, virtue=77)
+        self.people[self.aliases["谢怀瑾"]].update(finance=88, admin=83, virtue=77)
         for i, (name, p) in enumerate(self.provinces.items()):
             office = {"凉州": "封王/西凉王", "直隶": "京畿/直隶州牧"}.get(name, "州府/州牧")
             p["seat"] = seat(office, name, RULERS[i])
@@ -256,7 +291,12 @@ class Reign:
         ]:
             for _ in range(count):
                 name = newname(kind)
-                p = self._person(name, name, kind, rng.randint(5, 12) if kind in ("文", "武") else None)
+                p = self._person(
+                    f"P{len(self.people) + 1:04d}",
+                    name,
+                    kind,
+                    rng.randint(5, 12) if kind in ("文", "武") else None,
+                )
                 if kind == "宗室":
                     p["faction"] = "宗室"
                 p["career"] = ["开局　" + ("在京候补" if p["grade"] else p["origin"])]
@@ -274,7 +314,25 @@ class Reign:
 
     def skill(self, seat, key):
         p = self.holder(seat)
-        return p[key] if p else 20
+        if not p or p["id"] in self.g.unavailable:
+            if self.month_hours and seat in self.characters.prior_service and key != "virtue":
+                return round(self.characters.prior_service[seat] / self.month_hours)
+            return 20
+        if not self.characters:
+            return p[key]
+        actor = p["id"]
+        r = self.characters.rows[actor]
+        if key == "virtue" and r["duty"] != "查办贪腐":
+            return r["personality"]["廉洁"]
+        task = r["duty"]
+        if self.month_hours:
+            hours = self.characters.duty_hours[seat]
+            total = (
+                self.characters.prior_service[seat]
+                + self.characters.evaluate(actor, task)["score"] * hours
+            )
+            return round(total / self.month_hours)
+        return round(self.characters.suitability(actor, task))
 
     def staff(self, seat, actor):
         post = self.posts[seat]
@@ -286,21 +344,36 @@ class Reign:
             raise ValueError("须从同一文武序列的候补人员中选任")
         if not new and not old:
             raise ValueError("此职已空缺")
+        if self.characters:
+            if new and actor in self.g.unavailable:
+                raise ValueError("该人物无法履职")
+            for p in (old, new):
+                if p:
+                    self.characters.flush(p["id"])
+                    self.characters.settle_practice(p["id"])
+            if old and not old["alive"]:
+                raise ValueError("原任已故，请刷新官缺")
         with self.g.db:
             if old:
                 self.g.dismiss(EMPEROR, post["tenure"])
             t = self.g.appoint(EMPEROR, actor, post["office"], post["area"]) if new else None
         post.update(actor=actor, tenure=t)
         if old:
+            if self.characters:
+                self.characters.retire(seat, old["id"])
             old["post"] = None
             old["career"].append(date(self.g.day) + "　卸任" + post["label"])
             old["loyal"] = clamp(old["loyal"] - 8)
             self._pay(old["id"])
+            if self.characters:
+                self.characters.assign(old["id"])
         if new:
             new["post"] = seat
             new["career"].append(date(self.g.day) + "　授" + post["label"])
             new["loyal"] = clamp(new["loyal"] + 5)
             self._pay(actor)
+            if self.characters:
+                self.characters.assign(actor)
         self.log(
             post["label"]
             + "　"
@@ -311,7 +384,12 @@ class Reign:
 
     def promote(self, actor):
         p = self.people[actor]
-        if p["kind"] not in ("文", "武") or not p["post"] or p["grade"] <= 1:
+        if (
+            actor in self.g.unavailable
+            or p["kind"] not in ("文", "武")
+            or not p["post"]
+            or p["grade"] <= 1
+        ):
             raise ValueError("此人不可晋阶")
         if self.g.day - p.get("last", -365) < 365:
             raise ValueError("距上次晋阶未满一年")
@@ -411,7 +489,7 @@ class Reign:
             works=min(30, p["works"] + works),
         )
         self.power = clamp(self.power + power)
-        if r["author"]:
+        if r["author"] and self.people[r["author"]].get("alive", True):
             a = self.people[r["author"]]
             a["loyal"] = clamp(a["loyal"] + loyal)
         self.pending.remove(r)
@@ -419,6 +497,8 @@ class Reign:
 
     def _month(self, m):
         # 以全国合并预算为基准，地方与王府分别保有余额。只摊付官俸相对开局的差额。
+        if self.characters:
+            self.month_hours = 8 * (first(m + 1) - max(first(m), self.characters.start))
         fiscal = self.skill(FINANCE, "finance")
         levies = {"轻徭": -6, "常赋": 0, "加征": 6}[self.policy]
         income = rice = expense = grain = military = royal = 0
@@ -526,13 +606,27 @@ class Reign:
                 u["morale"] = clamp(
                     u["morale"] + (self.skill(u["seat"], "war") - 65) // 12 - (5 if short else 0)
                 )
+                if (
+                    self.characters
+                    and (chief := self.holder(u["seat"]))
+                    and chief["id"] not in self.g.unavailable
+                ):
+                    u["morale"] = clamp(
+                        u["morale"] + self.characters.rows[chief["id"]]["effects"]["士气"]
+                    )
             self._memorial(3 + (m + 1) // 3 - 1)
         if (m + 1) % 12 == 0:
             for a in self.people.values():
-                a["age"] += 1
+                if not self.characters:
+                    a["age"] += 1
                 if a["post"] and a["id"] != EMPEROR:
                     a["loyal"] = clamp(a["loyal"] + (self.power - a["ambition"]) // 20 - 1)
             self.log("岁终考课 · 官员年岁与忠诚已更新。")
+
+        if self.characters:
+            self.characters.duty_hours.clear()
+            self.characters.prior_service.clear()
+            self.month_hours = 0
 
     def advance(self, step):
         day = self.g.day
@@ -546,9 +640,18 @@ class Reign:
         if step == "旬" and first(m + 1) - end <= 1:
             end = first(m + 1)
         while self.g.day < end:
+            if self.characters and self.characters.ended:
+                break
             m = period(self.g.day)
             nxt = min(end, first(m + 1), *(r["until"] for r in self.pending))
-            self.g.advance_to(nxt)
+            if self.characters:
+                while self.g.day < nxt:
+                    self.g.advance_to(self.g.day + 1)
+                    self.characters.tick(self.g.day, m, self.g.day == first(m + 1))
+                    if self.characters.ended:
+                        return
+            else:
+                self.g.advance_to(nxt)
             for r in list(self.pending):
                 if r["until"] <= nxt:
                     p = self.provinces[r["area"]]
@@ -561,7 +664,15 @@ class Reign:
 
     def act(self, action):
         kind = action["kind"]
-        if kind == "advance":
+        if self.characters and self.characters.ended:
+            raise ValueError("本局已结束")
+        charge = self.characters and kind not in ("advance", "schedule")
+        if charge:
+            self.characters.check_time(EMPEROR, 1)
+        if kind == "schedule":
+            self.characters.schedule(action["actor"], action["plan"])
+            self.log(self.people[action["actor"]]["name"] + " 调整每日安排。")
+        elif kind == "advance":
             self.advance(action["step"])
         elif kind == "staff":
             self.staff(action["seat"], action["actor"])
@@ -602,10 +713,19 @@ class Reign:
             self.log(("下诏节制" if action["enabled"] else "解除节制") + "西凉王 · " + right)
         else:
             raise ValueError("命令无效")
+        if charge:
+            self.characters.rows[EMPEROR]["spent"] += 1
         self.actions.append(action)
 
     def state(self):
         return {
+            "emperor": EMPEROR,
+            "prince": KING,
+            "ended": bool(self.characters and self.characters.ended),
+            "hours": self.characters.rows[EMPEROR]["schedule"]["work"]
+            - self.characters.rows[EMPEROR]["spent"]
+            if self.characters
+            else None,
             "day": self.g.day,
             "date": date(self.g.day),
             "seed": self.seed,

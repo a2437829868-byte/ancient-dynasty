@@ -98,3 +98,23 @@ footer{padding:16px 0}
  .facts{gap:10px 6px}
  .facts b{font-size:15px}
 }
+dialog:has(#dossier){width:min(775px,95vw)}
+#dossier .filters{gap:6px}
+#dossier .filters button{padding:7px 13px}
+#dossier .scales>div{background:#f2efe4;padding:8px 11px;border-radius:4px}
+#dossier .scales .row{font-size:13px}
+#dossier meter{height:12px}
+#dossier .profile{background:linear-gradient(110deg,#e3eadc,transparent);padding:12px;border-radius:5px;margin-right:20px}
+#dossier input{display:block;width:90%;padding:7px;margin-top:4px}
+#dossier .scroll{max-height:43vh}
+#me{background:#f8ecdb;color:#893a29;border:1px solid #d5bdaa}
+.sovereign{cursor:pointer}
+@media(max-width:650px){
+ #dossier .filters button{padding:6px 10px}
+ #dossier .scales{grid-template-columns:1fr 1fr}
+ #dossier .seal{display:none}
+ #dossier .profile h2{font-size:20px}
+ #dossier .profile{margin-right:8px}
+ #dossier .filters label{width:100%}
+ .clock strong{width:auto}
+}

@@ -23,7 +23,8 @@ def contains(parent, target):
 
 
 class Government:
-    def __init__(self, *, units=()):
+    def __init__(self, *, units=(), crown_actor="天子", king_actor="初代西凉王"):
+        self.unavailable = set()
         self.db = connect()
         self._day = 0
         data = load()
@@ -40,10 +41,10 @@ class Government:
             self.mandate["hereditary"], self.mandate["subordinate_to"]) != (
                 f["province"], f["strength"], f["force"], f["hereditary"], CROWN):
             raise ValueError("凉州敕授数据过期，请重建官制库")
-        self.register("天子")
-        self.register("初代西凉王", grade=2, merit=12)
-        self._grant("天子", CROWN, "全国", "实授", None, None)
-        self._grant("初代西凉王", KING, self.mandate["territory"], "实授", None, None)
+        self.register(crown_actor)
+        self.register(king_actor, grade=2, merit=12)
+        self._grant(crown_actor, CROWN, "全国", "实授", None, None)
+        self._grant(king_actor, KING, self.mandate["territory"], "实授", None, None)
         self.db.commit()
 
     def register(self, actor, grade=None, peer=None, merit=None):
@@ -82,7 +83,7 @@ class Government:
         if area not in self.levels:
             raise ValueError("未知辖区")
         powers = {}
-        if not actor:
+        if not actor or actor in self.unavailable:
             return {}
         for t in self._active(actor=actor):
             if not contains(t["area"], area):
@@ -128,6 +129,8 @@ class Government:
             raise PermissionError("无权任免该职")
 
     def appoint(self, issuer, actor, title, area="全国", mode="实授", until=None):
+        if actor in self.unavailable:
+            raise PermissionError("失能或已故人物不得授职")
         key = resolve(self.db, title)
         post = self.db.execute("SELECT * FROM office WHERE id=?", (key,)).fetchone()
         self._authorize(issuer, post, area)

@@ -9,7 +9,7 @@ const regions=()=>Object.values(S.provinces);
 const entry=id=>S.people[id];
 const post=id=>S.posts[id];
 const personName=id=>entry(id)?.name||"暂缺";
-const label=p=>post(p.post)?.label||(p.grade?"候补":p.origin);
+const label=p=>!p.alive?"已故":post(p.post)?.label||(p.grade?"候补":p.origin);
 const grade=p=>S.grades[p.grade]||"—";
 const roster=()=>Object.values(S.people);
 const btn=(name,attr,cls="")=>`<button class="${cls}" ${attr}>${name}</button>`;
@@ -108,47 +108,137 @@ function regionPage(n){
 }
 function influence(s){
  if(!s)return "";
- if(s.id==="户部/户部尚书")return "财政影响全国田赋和商税。财政每提高 4 点，征收系数约增 1 个百分点。";
- if(s.force)return "军事影响所部季度士气。军事低于 65 时，士气会下降。";
+ if(s.id==="户部/户部尚书")return "财政改革任务影响全国田赋和商税。岗位出力每提高 4 点，征收系数约增 1 个百分点。";
+ if(s.force)return "整军训练影响所部季度士气。岗位出力低于 65 时，士气会下降。";
  if(S.provinces[s.area]){
-  if(s.label.endsWith("转运使"))return "财政影响本州田赋与商税征收。";
-  if(s.label.endsWith("劝农使"))return "行政影响本州田赋和税粮。";
-  if(s.label.endsWith("刺史"))return "廉洁与州都督的军事能力共同影响季度治安。";
-  if(s.label.endsWith("州都督"))return "军事与刺史的廉洁共同影响季度治安。";
-  return "行政和廉洁影响本州税收与季度民心。";
+  if(s.label.endsWith("转运使"))return "转运征解影响本州田赋与商税征收。";
+  if(s.label.endsWith("劝农使"))return "督农水利影响本州田赋和税粮。";
+  if(s.label.endsWith("刺史"))return "查办贪腐与州都督的巡防守备共同影响季度治安。";
+  if(s.label.endsWith("州都督"))return "巡防守备与刺史的查办贪腐共同影响季度治安。";
+  return "治理州政与廉洁影响本州税收与季度民心。";
  }
  return "任职决定实权与职贴。此职的专项政务尚未接入自动结算。";
 }
-function profile(id){
- const p=entry(id),s=post(p.post),isKing=id==="初代西凉王";
- show(`<div class="profile"><div class="seal ${p.kind==="文"?"green":""}">${p.name[0]}</div><div><h2>${p.name}　${tag(p.faction)}</h2><small>${p.age} 岁 · ${p.home} · ${p.origin} · ${p.trait}</small></div></div>
- <h3>${label(p)}</h3>
- ${facts([["官资",grade(p)],["年化钱俸",num(p.pay/1000)+" 贯"],["禄米",num(p.rice)+" 石"]])}
- <small>官资与差遣分别核定，候补只列官资待遇。人物属性在试玩中公开。</small>
- <div class="facts">${Object.entries({admin:"行政",finance:"财政",war:"军事",virtue:"廉洁",ambition:"野心",loyal:"忠诚"}).map(([k,v])=>`<div>${v}　<b>${p[k]}</b><meter min="0" max="100" value="${p[k]}"></meter></div>`).join("")}</div>
- ${s?`<p>实权　${(isKing?S.king:s.rights).join("、")||"暂无"}</p>`:""}
- ${s&&!s.locked?btn("调整任职",`data-seat="${s.id}"`,"jade")+" "+btn("晋升官资","data-up="+id):""}
- ${isKing?`<p>西凉铁骑八千，王爵世袭。节制令仅限制相应权项。</p>${s.rights.map(r=>btn((S.king.includes(r)?"节制":"恢复")+r,`data-right="${r}"`,"compact")).join(" ")}`:""}
- <p class="muted">${influence(s)}</p>
- ${returnSeat?btn("返回候选名单",`data-seat="${returnSeat}"`,"compact"):""}
- <div class="line"></div><h3>履历</h3>${p.career.slice().reverse().map(c=>"<p>"+c+"</p>").join("")}`);
+let profileRequest=0;
+const round2=n=>Number(n.toFixed(2));
+const meters=values=>`<div class="facts scales">${Object.entries(values).map(([k,v])=>`<div>${pair(k,"<b>"+v+"</b>")}<meter min="0" max="100" value="${v}"></meter></div>`).join("")}</div>`;
+const choose=(items,val)=>items.map(k=>`<option ${k===val?"selected":""}>${k}</option>`).join("");
+const statusName=p=>p.alive?p.status:"已故";
+async function profile(id,section="总览",task=""){
+ pause();
+ const request=++profileRequest;
+ const p=entry(id),s=post(p.post),isKing=id===S.prince;
+ let x;
+ try{
+   const res=await fetch("/character?"+new URLSearchParams({id,task}));
+   x=await res.json();
+   if(!res.ok)throw Error(x.error);
+ }catch(err){notify(err.message);return}
+ if(request!==profileRequest)return;
+ const groups=["总览","禀赋","能力","性格","健康","日程","任务","成长","履历"];
+ const traits=Object.entries(x.traits).map(([k,t])=>`<p>${tag(k)}　${t.target} ${signed(t.delta)}　<small>${t.source} · ${t.rule}${t.expires?" · 剩 "+(t.expires-x.day)+" 日":""}</small></p>`).join("");
+ let body="";
+ if(section==="总览"){
+   body=`<div class="row"><h3>${label(p)}</h3>${tag(statusName(p),p.status!=="正常履职")}</div>
+   ${facts([["官资",grade(p)],["年化钱俸",num(p.pay/1000)+" 贯"],["禄米",num(p.rice)+" 石"]])}
+   ${s?`<p>现行权项　${p.status==="失能"?"暂时停权":(isKing?S.king:s.rights).join("、")||"暂无"}</p>`:""}
+   <p class="muted">${influence(s)}</p>
+   ${s&&!s.locked?btn("调整任职",`data-seat="${s.id}"`,"jade")+" "+btn("晋升官资","data-up="+id):""}
+   ${isKing&&p.alive?`<p>王爵世袭，统领西凉铁骑八千。</p>${s.rights.map(r=>btn((S.king.includes(r)?"节制":"恢复")+r,`data-right="${r}"`,"compact")).join(" ")}`:""}
+   <div class="line"></div><h3>个人专长</h3>
+   ${meters(Object.fromEntries(Object.entries(x.skills).sort((a,b)=>b[1].effective-a[1].effective).slice(0,6).map(([k,v])=>[k,v.effective])))}
+   ${x.duty?btn("查看"+x.duty+" · "+x.task.score+" 分",'data-section="任务"',"jade"):""}
+   <div class="line"></div><h3>人物特质</h3>${traits||"<p>暂无已获得的特质。</p>"}
+   <small>候补只列官资待遇。当前为开发视图，展示完整属性。</small>`;
+ }else if(section==="禀赋"){
+   body="<h3>先天禀赋</h3>"+meters(x.apt)+"<p>每项技能关联三项禀赋，影响潜力与学习速度。记忆影响遗忘，体质影响恢复，意志影响承压。</p>";
+ }else if(section==="能力"){
+   const categories=[...new Set(Object.values(x.skills).map(s=>s.group))];
+   body=`<div class="filters">${categories.map(g=>btn(g,`data-category="${g}"`,"compact")).join("")}</div><div id="skills"></div>
+   <small>有效能力随熟练度、年龄、身体、特质和伤残变化。潜力越接近，进步越慢。</small>`;
+ }else if(section==="性格"){
+   body=`<h3>${p.trait}　·　对天子忠诚 ${p.loyal}</h3>${meters(x.personality)}
+   <small>忠诚倾向是长期性格，实际忠诚受任免、事件和年度考课影响。以下是偏好接口的输出，尚未接入自主决策。</small>
+   <details><summary>行为偏好</summary>${meters(x.preferences)}</details>`;
+ }else if(section==="健康"){
+   let b=x.body;
+   body=`<h3>${x.stage} · ${statusName(p)}　岁内第 ${x.birthday} 日生</h3>
+   ${meters({健康:b.health,精力:b.energy,疲劳:b.fatigue,压力:b.stress,营养:b.nutrition})}
+   <p>心智能力系数 ${round2(x.modifiers[0])}　体力能力系数 ${round2(x.modifiers[1])}</p>
+   <h3>伤病记录</h3>${Object.entries(x.conditions).map(([name,c])=>`<p>${name} · ${c.part} · ${c.remaining<0?"长期":c.remaining+" 日后复查"}</p>`).join("")||"<p>当前无伤病</p>"}
+   <small>当前身体结算至第 ${x.as_of} 日。天子与伤病者逐日更新，其他人按旬汇总。失能时暂停履职，死亡后交还印信。</small>`;
+ }else if(section==="日程"){
+   let h=x.schedule;
+   body=`<p>驻地　${x.location}　·　日常实务　${x.duty||"待职"}　·　今日已用公务 ${x.spent} 小时</p>
+   <form id="schedule"><div class="facts">${Object.entries({sleep:"睡眠",work:"公务 / 经营",study:"研读",training:"武艺训练",private:"起居与休闲"}).map(([k,n])=>`<label>${n}<input name="${k}" type="number" value="${h[k]}" min="${k==="private"?2:k==="work"?x.spent:0}" max="24" required></label>`).join("")}</div>
+   <div class="filters"><label>研读 <select name="subject">${choose(Object.keys(x.skills),h.subject)}</select></label>
+   <label>操练 <select name="drill">${choose(Object.keys(x.skills).filter(n=>x.skills[n].group==="武艺"),h.drill)}</select></label></div>
+   <div class="row"><strong id="total"></strong><button class="jade" type="submit" id="applyPlan">应用日程</button></div></form>
+   <p class="muted">每日共 24 小时，起居至少 2 小时。公务不足 8 小时会降低岗位出力。无实务者不获任职经验。长期透支可能失能。</p>
+   ${table("截至日 天数 公务 研读 操练 休息",x.activity.slice(-6).reverse().map(row=>"<tr>"+row.map(v=>"<td>"+v+"</td>").join("")+"</tr>").join(""))}`;
+ }else if(section==="任务"){
+   const a=x.task;
+   body=`<div class="row"><select id="taskName">${choose(x.tasks,a.task)}</select>${tag(a.task===x.duty?"本人实务":"能力试算")}</div>
+   ${facts([["综合能力",a.score],["任务难度",a.difficulty],["能力余量",a.available?signed(a.margin):"失能"]])}
+   ${table("技能 有效值 权重 贡献",Object.entries(a.parts).map(([k,v])=>`<tr><td>${k}</td><td>${v.effective}</td><td>${v.weight}%</td><td>${round2(v.effective*v.weight/100)}</td></tr>`).join(""))}
+   <p>特质修正 ${signed(a.bonus)}　协助 ${a.team}　信息损失 ${a.information}　阻力 ${a.resistance}　扰动 ${a.roll}</p>
+   <small>试算不授予权限，不发放经验。月结还会按公务时长折算岗位出力。未开放的战争、商贸等任务仅可试算。</small>`;
+ }else if(section==="成长"){
+   body=`<p>按实际投入结算，保留最近 144 条。调任、改日程时结清此前的实践。</p>`+
+   table("日 技能 来源 工时 经验 成长",x.xp_log.slice().reverse().map(([day,k,src,h,xp,d])=>`<tr><td>${day}</td><td>${k}</td><td>${src}</td><td>${h}</td><td>${xp}</td><td>+${d}</td></tr>`).join("")||'<tr><td colspan="6">尚无结算。推进一月至月结。</td></tr>');
+ }else{
+   body="<h3>官历</h3>"+p.career.slice().reverse().map(c=>"<p>"+c+"</p>").join("")+"<div class='line'></div><h3>生平</h3>"+x.life.slice().reverse().map(([day,text])=>`<p>第 ${day} 日　${text}</p>`).join("");
+ }
+ show(`<div id="dossier"><div class="profile"><div class="seal ${p.kind==="文"?"green":""}">${p.name[0]}</div><div><h2>${p.name}　${tag(p.faction)}</h2><small>${p.id} · ${p.sex} · ${p.age} 岁 · ${p.home} · ${p.origin} · ${p.trait}</small></div></div>
+ <div class="filters">${groups.map(g=>btn(g,`data-section="${g}"`,g===section?"jade compact":"compact")).join("")}</div>
+ ${body}${returnSeat?btn("返回候选名单",`data-seat="${returnSeat}"`,"compact"):""}</div>`);
+ document.querySelectorAll("[data-section]").forEach(b=>b.onclick=()=>profile(id,b.dataset.section));
+ if($("skills")){
+   const display=g=>{
+     document.querySelectorAll("[data-category]").forEach(b=>b.classList.toggle("active",b.dataset.category===g));
+     $("skills").innerHTML=table("技能 基础 有效 潜力 熟练 累计经验 关联禀赋",Object.entries(x.skills).filter(([k,v])=>v.group===g).map(([k,v])=>`<tr><td>${k}</td><td>${round2(v.base)}</td><td class="good"><b>${v.effective}</b></td><td>${round2(v.potential)}</td><td>${round2(v.proficiency)}</td><td>${round2(v.experience)}</td><td>${v.deps.join(" · ")}</td></tr>`).join(""));
+   };
+   document.querySelectorAll("[data-category]").forEach(b=>b.onclick=()=>display(b.dataset.category));
+   display("行政");
+ }
+ if($("taskName"))$("taskName").onchange=e=>profile(id,"任务",e.target.value);
+ if($("schedule")){
+   const form=$("schedule");
+   form.oninput=()=>{
+     let n=sum([...form.querySelectorAll("input")],i=>Number(i.value));
+     $("total").textContent="每日 "+n+" / 24 小时";
+     $("applyPlan").disabled=n!==24||!p.alive||S.ended;
+   };
+   form.oninput();
+   form.onsubmit=e=>{
+     e.preventDefault();
+     const plan=Object.fromEntries(new FormData(form));
+     form.querySelectorAll("input").forEach(i=>plan[i.name]=Number(i.value));
+     act({kind:"schedule",actor:id,plan});
+   };
+ }
 }
-function appoint(id){
+async function appoint(id){
+ pause();
  const s=post(id);
  returnSeat=null;
+ if(s.locked&&!s.actor)return notify("王位暂缺，不能普通任免");
  if(s.locked)return profile(s.actor);
- const candidates=roster().filter(p=>!p.post&&p.kind===s.kind).sort((a,b)=>b[s.kind==="武"?"war":id==="户部/户部尚书"?"finance":"admin"]-a[s.kind==="武"?"war":id==="户部/户部尚书"?"finance":"admin"]);
+ let fit;
+ try{fit=await (await fetch("/candidates?seat="+encodeURIComponent(id))).json()}
+ catch(e){notify(e.message);return}
+ const candidates=roster().filter(p=>p.alive&&p.status!=="失能"&&!p.post&&p.kind===s.kind).sort((a,b)=>fit[b.id]-fit[a.id]);
  show(`<h2>${s.label}</h2><p>职品 ${S.grades[s.grade]}　·　${s.rights.join("、")}</p>
  <p class="muted">${influence(s)}</p><div class="region pad row">现任　${personName(s.actor)}${s.actor?btn("免职",`data-dismiss="${id}"`,"compact"):""}</div>
- <p>候补按${s.kind==="武"?"军事":id==="户部/户部尚书"?"财政":"行政"}排序。改授时原任转候补，忠诚下降 8 点。</p>
- ${table("候补 官资 行政 财政 军事 廉洁 忠诚 任命",candidates.map(p=>`<tr><td>${btn(p.name,`data-candidate="${p.id}"`,"link")}</td><td>${grade(p)}</td><td>${p.admin}</td><td>${p.finance}</td><td>${p.war}</td><td>${p.virtue}</td><td>${p.loyal}</td><td>${btn("授职",`data-hire="${id}" data-actor="${p.id}"`,"jade compact")}</td></tr>`).join(""))}`);
+ <p>候补按「${s.task}」预计出力排序，已计入身体状态与日程。改授时原任转候补，忠诚下降 8 点。</p>
+ ${table("候补 官资 出力 组织 财政 统御 廉洁 忠诚 任命",candidates.map(p=>`<tr><td>${btn(p.name,`data-candidate="${p.id}"`,"link")}</td><td>${grade(p)}</td><td><b class="good">${fit[p.id]}</b></td><td>${p.admin}</td><td>${p.finance}</td><td>${p.war}</td><td>${p.virtue}</td><td>${p.loyal}</td><td>${btn("授职",`data-hire="${id}" data-actor="${p.id}"`,"jade compact")}</td></tr>`).join(""))}`);
 }
 const isRoster=()=>page==="百官名册";
 function searchResults(){
  const match=s=>s.includes(query.trim());
  if(isRoster()){
- const rows=roster().filter(p=>match([p.name,p.home,p.faction,label(p)].join(" "))&&(tab==="全部"||p.kind===tab||tab==="候补"&&p.grade&&!p.post));
- return table("姓名 身份 官资 现任差遣 派系 行政 财政 军事 忠诚",rows.map(p=>`<tr data-person="${p.id}"><td><strong class="good">${p.name}</strong></td><td>${p.kind}</td><td>${grade(p)}</td><td>${label(p)}</td><td>${p.faction}</td><td>${p.admin}</td><td>${p.finance}</td><td>${p.war}</td><td>${p.loyal}</td></tr>`).join("")||'<tr><td colspan="9">查无此人</td></tr>');
+ const rows=roster().filter(p=>match([p.name,p.home,p.faction,label(p)].join(" "))&&(tab==="全部"||p.kind===tab||tab==="候补"&&p.alive&&p.grade&&!p.post));
+ return table("姓名 身份 官资 现任差遣 状态 派系 组织 财政 统御 忠诚",rows.map(p=>`<tr data-person="${p.id}"><td><strong class="good">${p.name}</strong></td><td>${p.kind}</td><td>${grade(p)}</td><td>${label(p)}</td><td>${statusName(p)}</td><td>${p.faction}</td><td>${p.admin}</td><td>${p.finance}</td><td>${p.war}</td><td>${p.loyal}</td></tr>`).join("")||'<tr><td colspan="9">查无此人</td></tr>');
  }
  const seats=Object.values(S.posts).filter(s=>match(s.label+personName(s.actor))&&(tab==="全部"||tab==="空缺"&&!s.actor||tab==="州府"&&S.provinces[s.area]||tab==="中枢"&&s.area==="全国"&&!s.force||tab==="军职"&&s.force));
  return table("差遣 职品 现任 官资 法定权项 操作",seats.map(s=>`<tr><td>${s.label}</td><td>${s.locked?"超品":S.grades[s.grade]}</td><td>${link(s.actor)}</td><td>${s.actor?grade(entry(s.actor)):"—"}</td><td>${s.rights.join("、")}</td><td>${s.locked?tag("专属"):btn("任免",`data-seat="${s.id}"`,"jade compact")}</td></tr>`).join("")||'<tr><td colspan="6">没有符合条件的官职</td></tr>');
@@ -168,7 +258,7 @@ function finance(){
  <p><select id="sellarea">${regions().filter(p=>p.province!=="凉州"&&p.stock>=1000000).map(p=>`<option value="${p.province}">${p.province} · ${money(p.stock)} 万石</option>`).join("")}</select> ${btn("售粮 100 万石","data-sell","compact")}</p>
  <small>每笔收入 90 万贯，民心 −3，每月最多两笔。王府仓粮不参与。</small>
  </div></section><section class="card">${title("赋税与度支",link(post("户部/户部尚书").actor))}<div class="pad">
- <div class="filters">${["轻徭","常赋","加征"].map(t=>btn(t,`data-policy="${t}"`,S.policy===t?"active":"")).join("")}</div><p>轻徭与加征分别使田商税率系数减、增 6 个百分点，季度民心相应增、减 2 点。户部尚书的财政能力影响全国征收效率。</p>
+ <div class="filters">${["轻徭","常赋","加征"].map(t=>btn(t,`data-policy="${t}"`,S.policy===t?"active":"")).join("")}</div><p>轻徭与加征分别使田商税率系数减、增 6 个百分点，季度民心相应增、减 2 点。户部尚书的财政改革出力影响全国征收效率。</p>
  <p>${btn("任免户部尚书",'data-seat="户部/户部尚书"',"jade compact")}</p>
  <small>月结按合并预算摊付，实收含王府留用，俸饷已含在内。内库拨补和王府补贴属内部划拨。国库与地方余额不足时结转欠款。</small>
  </div></section></div>
@@ -196,13 +286,17 @@ function render(){
  $("nav").innerHTML=Object.entries(pages).map(([k,path])=>`<button data-page="${k}" class="${k===page?"active":""}"><svg viewBox="0 0 24 24"><path d="${path}"/></svg>${k}${k==="御前奏折"&&S.pending.length?"<i>"+S.pending.length+"</i>":""}</button>`).join("");
  $("heading").innerHTML="<h1>"+page+"</h1>";
  $("day").textContent=S.date;
+ $("me").dataset.person=S.emperor;
+ $("me").innerHTML="天子 · "+(S.ended?"已驾崩":S.people[S.emperor].status==="失能"?"失能":S.hours+" 时可用");
+ document.querySelectorAll("[data-step],#auto").forEach(b=>b.disabled=S.ended);
+ if(S.ended)pause();
  $("metrics").innerHTML=[
  ["国库",money(S.funds.国库),"万贯"],["内库",money(S.funds.内库),"万贯"],
  ["官仓",money(sum(regions(),p=>p.stock)),"万石"],["天下人口",sum(regions(),p=>p.population)/1e8,"亿"],
  ["平均民心",Math.round(sum(regions(),p=>p.mood)/13),"/ 100"],["皇权",S.power,"/ 100"]
  ].map(([k,v,u])=>`<div><small>${k}</small><div class="value">${v}<span>${u}</span></div></div>`).join("");
  const draw={"天下舆图":()=>`<div class="cols">${atlas()}<div class="stack">${memorials()}${events(3)}</div></div>`,"御前奏折":()=>`<div class="grid">${memorials()}${events(6)}</div>`,"百官名册":personnel,"官职任免":personnel,"钱粮财政":finance,"军籍将领":army,"起居注":()=>events(),"存档与设置":saves};
- $("page").innerHTML=draw[page]();
+ $("page").innerHTML=(S.ended?'<div class="card pad bad">天子驾崩，本局已终。请在存档与设置中读档或另开新局。</div>':"")+draw[page]();
  $("saved").textContent=S.slots.auto?"已保存 · "+S.slots.auto:"新局 · 首次操作后自动保存";
  if($("query")){
    $("query").value=query;
@@ -271,7 +365,7 @@ document.addEventListener("click",e=>{
  else if(d.step)act({kind:"advance",step:d.step});
  else if(d.paper)paper(+d.paper);
  else if(d.answer)act({kind:"decide",id:+d.answer,choice:+d.choice});
- else if(d.candidate){returnSeat=$("panel").querySelector("[data-hire]").dataset.hire;profile(d.candidate)}
+ else if(d.candidate){returnSeat=$("panel").querySelector("[data-hire]").dataset.hire;profile(d.candidate,"任务",post(returnSeat).task)}
  else if(d.person){returnSeat=null;profile(d.person)}
  else if(d.seat)appoint(d.seat);
  else if(d.tab){tab=d.tab;render()}
