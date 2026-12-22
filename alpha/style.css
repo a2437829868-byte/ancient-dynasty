@@ -167,3 +167,24 @@ dialog:has(#dossier){width:min(930px,95vw);padding:18px 22px 22px}
  .folio-summary,.folio-network{grid-template-columns:1fr}
  .folio-title{flex-wrap:wrap}
 }
+
+/* Keep the dossier centered at one size while only the active page scrolls. */
+#panel:has(#dossier){
+ position:fixed;inset:0;margin:auto;
+ width:min(930px,calc(100% - 24px));max-width:none;
+ height:min(810px,calc(100vh - 24px));height:min(810px,calc(100dvh - 24px));max-height:none;
+ overflow:hidden;
+}
+#panel:has(#dossier) #modal{height:100%;min-height:0}
+#dossier{display:flex;flex-direction:column;height:100%;min-height:0}
+#dossier>.folio-header,#dossier>.folio-tabs,#dossier>.folio-subtabs{flex:none}
+#dossier>.folio-page{
+ flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;
+ scrollbar-gutter:stable;padding-inline-end:4px;
+}
+#dossier>[data-seat]{flex:none;align-self:flex-start}
+@media(max-height:560px){
+ #dossier{gap:8px}
+ #dossier>.folio-header{grid-template-columns:68px minmax(0,1fr);padding:6px;gap:10px}
+ #dossier .folio-identity h2{font-size:23px}
+}
