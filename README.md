@@ -2,6 +2,20 @@
 
 以个人为视角、家族为延续的古代文字模拟游戏。世界设定为架空的中华帝国，定都直隶长安，天子姓周。十三州共一亿五千万人，西凉王领八千铁骑守边。重点是让官员、商人和军队争用同一批有限资源，让玩家能查明每个结果的来由。
 
+[下载完整项目 ZIP](https://github.com/a2437829868-byte/ancient-dynasty/archive/refs/heads/main.zip) 后解压，按下面的方式启动。[两版对照与数据说明](docs/architecture.md#playable)
+
+### [皇帝视角 Alpha · 景和朝](docs/alpha.md)
+
+Windows 双击 [start-alpha.cmd](start-alpha.cmd) 或运行 `python -m dynasty.alpha`。进入十三州舆图，批阅奏折、任免文武官员、调节税制与查看月报。需要 Python 3.11。本机独立存档，支持按日、旬、月和自动推进。
+
+[查看界面](alpha/preview.png) · [玩法与数据口径](docs/alpha.md)
+
+### [试玩《十三州春荒》](demo/index.html)
+
+下载仓库后用浏览器打开 demo/index.html 即可离线游玩。保留同目录的脚本和样式文件。你以天子身份处理三州春荒，九旬内可动用官仓、跨州调粮和向民间买粮。点击「玩法」查看月末考核规则。浏览器单独保存本局进度，不写入正式数据库。
+
+[查看春荒界面](demo/preview.png) · 州级开局数据来自经济库，更新模板后运行 python -m dynasty.demo 刷新快照。人物、事件和赈务额度为本局设定。
+
 **[中华帝国开局设定](docs/empire.md)** · **[整体架构设计](docs/architecture.md)** · [工程与数据规范](docs/engineering.md) · [调粮原型](docs/prototype.md) · [开发路线与验收](docs/roadmap.md) · [开发日志](CHANGELOG.md)
 
 **[模拟层级](docs/architecture.md#scale)** · **[结算频率](docs/architecture.md#cadence)**　以郡为最基层的完整模拟单位。县乡保留行政建制和官职，实行简化模拟。
@@ -76,7 +90,7 @@ python -m unittest discover -s tests -v
 
 第 0 日，州仓有粮 1000 石，边仓有粮 100 石。持有州仓调粮授权的官员发运 300 石。第 1 日这批粮仍在途中，第 2 日才可供边仓使用。试着在 `dynasty/__main__.py` 中改变调粮数或授权范围，观察拒绝原因。
 
-当前版本为 0.0.6，提供经济与财政数据库、军籍、军令和府兵动员、官制数据库、运行时授权、待遇试算、开局数据和调粮示例。数据均为演示值，尚无交互界面、存档或完整朝代剧本。
+底层数据版本为 0.0.6，提供经济与财政数据库、军籍、军令和府兵动员、官制数据库、运行时授权、待遇试算、开局数据和调粮示例。数据均为演示值，另有皇帝视角 Alpha 与独立春荒试玩。长期跨代模拟尚未完成。
 
 ## 开发约定
 

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>庙堂与江湖 · 十三州春荒</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="wrap bar">
+  <div class="brand"><b>周</b>庙堂与江湖</div>
+  <nav id="nav"><button data-view="state">十三州</button><button data-view="people">地方官员</button><button data-view="history">诏令簿</button></nav>
+  <div class="tools"><button id="help">玩法</button><button id="reset">重开</button></div>
+</div></header>
+<main class="wrap">
+  <section class="hero">
+    <canvas id="art" aria-hidden="true"></canvas>
+    <div class="story"><small>中华帝国　/　长安　·　御前</small><h1>十三州春荒</h1><p id="mission"></p></div>
+    <div class="turn"><span id="date"></span><button class="primary" id="next">推进一旬　»</button></div>
+  </section>
+  <section class="summary" id="summary"></section>
+  <div id="news" role="status"></div>
+  <div id="board">
+    <section class="panel" id="list"></section>
+    <aside class="panel" id="detail"></aside>
+  </div>
+  <footer><span>庙堂与江湖　·　州级试玩</span><span id="save"></span></footer>
+</main>
+<dialog id="modal"><div id="content"></div><div id="buttons"></div></dialog>
+<script src="provinces.js"></script>
+<script src="landscape.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

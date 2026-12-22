@@ -1,0 +1,290 @@
+"use strict";
+let returnSeat=null;
+let S, page="天下舆图", area="凉州", busy=false, timer=null, toastTimer, tab="全部", query="", branch="全部", tableMode=false;
+const $=id=>document.getElementById(id);
+const money=n=>Number((n/10000).toFixed(2)).toLocaleString("zh-CN");
+const num=n=>n.toLocaleString("zh-CN");
+const sum=(rows,f)=>rows.reduce((s,r)=>s+f(r),0);
+const regions=()=>Object.values(S.provinces);
+const entry=id=>S.people[id];
+const post=id=>S.posts[id];
+const personName=id=>entry(id)?.name||"暂缺";
+const label=p=>post(p.post)?.label||(p.grade?"候补":p.origin);
+const grade=p=>S.grades[p.grade]||"—";
+const roster=()=>Object.values(S.people);
+const btn=(name,attr,cls="")=>`<button class="${cls}" ${attr}>${name}</button>`;
+const navBtn=(name,text="查看全部 →")=>btn(text,`data-page="${name}"`,"link");
+const tag=(name,warn=false)=>`<span class="tag ${warn?'warn':''}">${name}</span>`;
+const title=(name,right="")=>`<div class="title"><h2>${name}</h2>${right}</div>`;
+const pair=(a,b)=>`<div class="row"><span>${a}</span><span>${b}</span></div>`;
+const facts=items=>`<div class="facts">${items.map(([k,v])=>`<div><small>${k}</small><b>${v}</b></div>`).join("")}</div>`;
+const table=(headers,body)=>`<div class="scroll"><table><thead><tr>${headers.split(" ").map(h=>"<th>"+h+"</th>").join("")}</tr></thead><tbody>${body}</tbody></table></div>`;
+const link=id=>id?btn(personName(id),`data-person="${id}"`,"link"):"暂缺";
+const signed=n=>n>0?"+"+n:n;
+const pages={
+ "天下舆图":"M2 5L9 2L16 5L22 2V19L16 22L9 19L2 22ZM9 2V19M16 5V22",
+ "御前奏折":"M6 5V21H20V6Q20 3 17 3H5Q2 3 2 6V9H6M6 17H22V19Q22 21 20 21M10 8H16M10 12H15",
+ "百官名册":"M8 13A5 5 0 1 0 8 3A5 5 0 1 0 8 13M1 22Q1 15 8 15Q15 15 15 22M16 4Q23 8 16 13M18 16Q23 17 23 22",
+ "官职任免":"M2 9L12 2L22 9ZM5 10V18M10 10V18M14 10V18M19 10V18M2 19H22M1 22H23",
+ "钱粮财政":"M3 6C3 1 21 1 21 6S3 11 3 6V18C3 23 21 23 21 18V6M3 12C3 17 21 17 21 12",
+ "军籍将领":"M12 2L3 5V12Q3 19 12 22Q21 19 21 12V5ZM8 12L11 15L16 9",
+ "起居注":"M3 3L11 5L21 3V19L11 21L3 19ZM11 5V21M6 8L8 9M14 9L18 8M14 13L18 12",
+ "存档与设置":"M4 3H17L21 7V21H3V3ZM7 3V10H16V3M7 21V14H17V21"
+};
+const geometry={
+ "凉州":[158,107,"27,77 105,54 179,70 217,89 296,76 301,120 248,154 190,145 138,158 78,117 32,110"],
+ "雍州":[248,184,"190,145 248,154 301,120 334,146 325,199 291,225 239,214 194,231 170,190"],
+ "并州":[360,110,"296,76 338,48 394,62 427,85 413,137 387,167 334,146 301,120"],
+ "幽州":[505,55,"394,62 447,28 518,21 565,36 633,13 711,30 689,76 636,83 587,64 543,85 478,68 427,85"],
+ "冀州":[470,116,"427,85 478,68 543,85 524,128 485,159 449,151 413,137"],
+ "直隶":[359,184,"334,146 387,167 413,137 449,151 412,205 366,221 325,199"],
+ "青州":[570,145,"524,128 567,113 630,130 676,115 640,155 581,177 540,176 485,159"],
+ "兖州":[475,184,"449,151 485,159 540,176 522,207 477,224 412,205"],
+ "豫州":[402,246,"366,221 412,205 477,224 489,269 447,292 385,274 333,259 291,225 325,199"],
+ "徐州":[551,226,"540,176 581,177 613,222 585,246 524,274 489,269 477,224 522,207"],
+ "益州":[225,300,"194,231 239,214 291,225 333,259 318,319 296,374 256,389 211,354 157,364 128,324 147,269"],
+ "荆州":[390,334,"333,259 385,274 447,292 489,269 524,274 479,320 460,384 419,410 351,383 296,374 318,319"],
+ "扬州":[548,321,"524,274 585,246 613,222 655,257 631,317 595,355 557,400 510,412 460,384 479,320"]
+};
+function outline(coords){
+ const pts=coords.split(" ").map(p=>p.split(",").map(Number));
+ return pts.map(([x,y],i)=>{
+   const [a,b]=pts[(i+1)%pts.length];
+   let s=x+","+y;
+   for(let j=1;j<8;j++){
+     let t=j/8,shift=Math.sin((x+a)*2+(y+b)+Math.min(j,8-j)*7)*2.7;
+     s+=" "+(x+(a-x)*t+shift)+","+(y+(b-y)*t-shift);
+   }
+   return s;
+ }).join(" ");
+}
+function atlas(){
+ const p=S.provinces[area];
+ return `<section class="card">${title("十三州形势",btn(tableMode?"切换舆图":"州情列表","data-map"))}
+ ${tableMode?table("州名 人口 驻军 仓粮 民心 治安",regions().map(r=>`<tr><td>${btn(r.province,`data-area="${r.province}"`,"link")}</td><td>${money(r.population)}万</td><td>${money(r.regular)}万</td><td>${money(r.stock)}万</td><td>${r.mood}</td><td>${r.order}</td></tr>`).join("")):`
+ <div id="map"><svg viewBox="0 0 750 437" aria-label="中华帝国十三州示意图">
+ <defs><filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".48" numOctaves="3" stitchTiles="stitch"/></filter>
+ <pattern id="waves" width="25" height="15" patternUnits="userSpaceOnUse"><path d="M0 7Q6 1 12 7T25 7" stroke="#829f9e" opacity=".2" fill="none"/></pattern></defs>
+ <rect width="750" height="437" fill="url(#waves)"/>
+ ${regions().map((r,i)=>`<polygon class="land ${area===r.province?"picked":""}" role="button" tabindex="0" aria-label="${r.province}" data-area="${r.province}" points="${outline(geometry[r.province][2])}" fill="${["#d9c69a","#e0d4ac","#cfcca3","#d7c9ad","#c3c5a6","#e3d8bb","#c2cfb0","#dfc6a9","#c5caac","#b4c3ae","#cacaa2","#b5c7a4","#c1c7ac"][i]}"/>`).join("")}
+ <g pointer-events="none" fill="none" stroke="#658e92" stroke-width="3" opacity=".72">
+ <path d="M96 108Q165 104 212 145T299 132Q308 71 372 82Q411 89 388 167T456 182T543 124"/>
+ <path d="M167 265Q177 346 259 324T371 315Q435 302 475 317T613 275L642 284"/>
+ </g>
+ <g stroke="#53674b" fill="none" opacity=".38" pointer-events="none">${[[65,89],[111,106],[212,100],[190,269],[239,251],[269,340],[308,113],[398,106],[590,46],[421,362],[612,300],[509,365],[273,142]].map(([x,y])=>`<path transform="translate(${x} ${y})" d="M-16 7L-5 -9L1 0L6 -6L16 7M-9 7L-5 -9M1 6L6 -6"/>`).join("")}</g>
+ <rect width="750" height="437" filter="url(#grain)" opacity=".12" pointer-events="none"/>
+ ${regions().map(r=>{
+ const [x,y]=geometry[r.province],c=r.province===area?"#fff5d7":"#263d32";
+ return `<g transform="translate(${x} ${y})" fill="${c}" pointer-events="none"><text>${r.province}</text><text class="count" y="18">${money(r.regular)} 万</text>${S.pending.some(a=>a.area===r.province)?'<circle cx="29" cy="-11" r="5" fill="#b4432b" stroke="#fff4cc" stroke-width="1.4"/>':""}${r.province==="直隶"?'<path fill="#a53925" d="M-32 -13l7 7 -7 7 -7 -7Z"/>':""}</g>`}).join("")}
+ <text class="sea" x="688" y="231">东海</text>
+ <g transform="translate(65 253)" stroke="#587975"><path fill="#587975" d="M0 -27L7 9L0 3L-7 9Z"/><text y="-34" stroke="none" fill="#587975">北</text></g>
+ </svg></div><div class="row pad muted" style="padding-block:8px"><span>数字为驻军人数　<span class="bad">●</span> 待批奏折　<span class="bad">◆</span> 长安</span><span>州界示意</span></div>`}
+ <div class="region pad">${pair(`<h2>${area}　<small style="display:inline">${p.region}</small></h2>`,link(post(p.seat).actor))}
+ ${facts([["户口",money(p.population)+" 万"],["官仓",money(p.stock)+" 万石"],["驻军",money(p.regular)+" 万"],["民心 / 治安",p.mood+" / "+p.order],["年产粮豆",money(p.grain_t)+" 万吨"],["水利增益","+"+p.works+"%"]])}
+ ${pair(p.resources.join(" · "),btn("查看州政",`data-region="${area}"`,"compact"))}</div></section>`;
+}
+function memorials(){
+ return `<section class="card">${title("御前奏折",tag("待批 "+S.pending.length,!!S.pending.length))}
+ ${S.pending.map(r=>`<button data-paper="${r.id}" class="paper"><div class="row"><strong>${r.title}</strong>${tag(r.urgent?"急奏":"常奏",r.urgent)}</div><small>${r.area}　·　${personName(r.author)}　/　${r.until-S.day} 日后逾期</small></button>`).join("")||'<p class="pad">奏折已清。每季有新奏抵达。</p>'}</section>`;
+}
+function events(limit){
+ return `<section class="card">${title("起居注",limit?navBtn("起居注"):"<small>最近 120 条</small>")}${S.events.slice(0,limit||120).map(r=>`<div class="item"><small>${r.date}</small>${r.text}</div>`).join("")}</section>`;
+}
+function paper(id){
+ const r=S.pending.find(x=>x.id===id);
+ if(!r)return;
+ show(`<h2>${r.title}</h2><p>${r.office}　${personName(r.author)}　${tag(r.urgent?"急奏":"常奏",r.urgent)}</p>
+ <div class="region pad" style="font:19px/1.8 var(--kai)">${r.body}</div><p class="muted">限 ${r.deadline} 前批复，逾期当地民心 −4、皇权 −2。</p>
+ ${r.options.map(([name,cost,...v],i)=>`<button class="choice" data-answer="${id}" data-choice="${i}" ${cost>S.funds.国库?"disabled":""}>
+ ${pair("<strong>"+name+"</strong>",cost?money(cost)+" 万贯":"不动国库")}<small>${v.map((n,j)=>n?["民心","治安","忠诚","皇权","水利","王府入账"][j]+signed(n):"").filter(Boolean).join("　")}</small></button>`).join("")}`);
+}
+
+function regionPage(n){
+ const p=S.provinces[n];
+ show(`<h2>${n} · 州政</h2><p>${p.region}　${p.resources.join(" · ")}</p>${facts([["民心",p.mood],["治安",p.order],["仓粮",money(p.stock)+" 万石"],["年粮食净余",money(p.net_kg/1000)+" 万吨"],["上月田商税",money(p.last||0)+" 万贯"],["年田赋基准",money(p.tax)+" 万贯"]])}
+ ${[p.seat,...p.team].map(id=>`<div class="item row"><strong>${post(id).label}</strong>${link(post(id).actor)}${post(id).locked?tag("世袭"):btn("任免",`data-seat="${id}"`,"compact")}</div>`).join("")}
+ ${n==="凉州"?"<p>西凉王世袭罔替，凉州田赋、商税留八成。点击王名查看节制权。</p>":""}
+ <small>粮食净余按开局年计算，未分摊军马精料。</small>`);
+}
+function influence(s){
+ if(!s)return "";
+ if(s.id==="户部/户部尚书")return "财政影响全国田赋和商税。财政每提高 4 点，征收系数约增 1 个百分点。";
+ if(s.force)return "军事影响所部季度士气。军事低于 65 时，士气会下降。";
+ if(S.provinces[s.area]){
+  if(s.label.endsWith("转运使"))return "财政影响本州田赋与商税征收。";
+  if(s.label.endsWith("劝农使"))return "行政影响本州田赋和税粮。";
+  if(s.label.endsWith("刺史"))return "廉洁与州都督的军事能力共同影响季度治安。";
+  if(s.label.endsWith("州都督"))return "军事与刺史的廉洁共同影响季度治安。";
+  return "行政和廉洁影响本州税收与季度民心。";
+ }
+ return "任职决定实权与职贴。此职的专项政务尚未接入自动结算。";
+}
+function profile(id){
+ const p=entry(id),s=post(p.post),isKing=id==="初代西凉王";
+ show(`<div class="profile"><div class="seal ${p.kind==="文"?"green":""}">${p.name[0]}</div><div><h2>${p.name}　${tag(p.faction)}</h2><small>${p.age} 岁 · ${p.home} · ${p.origin} · ${p.trait}</small></div></div>
+ <h3>${label(p)}</h3>
+ ${facts([["官资",grade(p)],["年化钱俸",num(p.pay/1000)+" 贯"],["禄米",num(p.rice)+" 石"]])}
+ <small>官资与差遣分别核定，候补只列官资待遇。人物属性在试玩中公开。</small>
+ <div class="facts">${Object.entries({admin:"行政",finance:"财政",war:"军事",virtue:"廉洁",ambition:"野心",loyal:"忠诚"}).map(([k,v])=>`<div>${v}　<b>${p[k]}</b><meter min="0" max="100" value="${p[k]}"></meter></div>`).join("")}</div>
+ ${s?`<p>实权　${(isKing?S.king:s.rights).join("、")||"暂无"}</p>`:""}
+ ${s&&!s.locked?btn("调整任职",`data-seat="${s.id}"`,"jade")+" "+btn("晋升官资","data-up="+id):""}
+ ${isKing?`<p>西凉铁骑八千，王爵世袭。节制令仅限制相应权项。</p>${s.rights.map(r=>btn((S.king.includes(r)?"节制":"恢复")+r,`data-right="${r}"`,"compact")).join(" ")}`:""}
+ <p class="muted">${influence(s)}</p>
+ ${returnSeat?btn("返回候选名单",`data-seat="${returnSeat}"`,"compact"):""}
+ <div class="line"></div><h3>履历</h3>${p.career.slice().reverse().map(c=>"<p>"+c+"</p>").join("")}`);
+}
+function appoint(id){
+ const s=post(id);
+ returnSeat=null;
+ if(s.locked)return profile(s.actor);
+ const candidates=roster().filter(p=>!p.post&&p.kind===s.kind).sort((a,b)=>b[s.kind==="武"?"war":id==="户部/户部尚书"?"finance":"admin"]-a[s.kind==="武"?"war":id==="户部/户部尚书"?"finance":"admin"]);
+ show(`<h2>${s.label}</h2><p>职品 ${S.grades[s.grade]}　·　${s.rights.join("、")}</p>
+ <p class="muted">${influence(s)}</p><div class="region pad row">现任　${personName(s.actor)}${s.actor?btn("免职",`data-dismiss="${id}"`,"compact"):""}</div>
+ <p>候补按${s.kind==="武"?"军事":id==="户部/户部尚书"?"财政":"行政"}排序。改授时原任转候补，忠诚下降 8 点。</p>
+ ${table("候补 官资 行政 财政 军事 廉洁 忠诚 任命",candidates.map(p=>`<tr><td>${btn(p.name,`data-candidate="${p.id}"`,"link")}</td><td>${grade(p)}</td><td>${p.admin}</td><td>${p.finance}</td><td>${p.war}</td><td>${p.virtue}</td><td>${p.loyal}</td><td>${btn("授职",`data-hire="${id}" data-actor="${p.id}"`,"jade compact")}</td></tr>`).join(""))}`);
+}
+const isRoster=()=>page==="百官名册";
+function searchResults(){
+ const match=s=>s.includes(query.trim());
+ if(isRoster()){
+ const rows=roster().filter(p=>match([p.name,p.home,p.faction,label(p)].join(" "))&&(tab==="全部"||p.kind===tab||tab==="候补"&&p.grade&&!p.post));
+ return table("姓名 身份 官资 现任差遣 派系 行政 财政 军事 忠诚",rows.map(p=>`<tr data-person="${p.id}"><td><strong class="good">${p.name}</strong></td><td>${p.kind}</td><td>${grade(p)}</td><td>${label(p)}</td><td>${p.faction}</td><td>${p.admin}</td><td>${p.finance}</td><td>${p.war}</td><td>${p.loyal}</td></tr>`).join("")||'<tr><td colspan="9">查无此人</td></tr>');
+ }
+ const seats=Object.values(S.posts).filter(s=>match(s.label+personName(s.actor))&&(tab==="全部"||tab==="空缺"&&!s.actor||tab==="州府"&&S.provinces[s.area]||tab==="中枢"&&s.area==="全国"&&!s.force||tab==="军职"&&s.force));
+ return table("差遣 职品 现任 官资 法定权项 操作",seats.map(s=>`<tr><td>${s.label}</td><td>${s.locked?"超品":S.grades[s.grade]}</td><td>${link(s.actor)}</td><td>${s.actor?grade(entry(s.actor)):"—"}</td><td>${s.rights.join("、")}</td><td>${s.locked?tag("专属"):btn("任免",`data-seat="${s.id}"`,"jade compact")}</td></tr>`).join("")||'<tr><td colspan="6">没有符合条件的官职</td></tr>');
+}
+function personnel(){
+ return `<section class="card">${title(isRoster()?"人物档案 · "+roster().length+" 人":"官缺与任命",isRoster()?"点击姓名查阅履历":"调任现职者，先卸任原职")}
+ <div class="pad filters"><input id="query" placeholder="搜索姓名或差遣" autocomplete="off">
+ ${(isRoster()?["全部","文","武","宗室","世家","商贾","候补"]:["全部","中枢","州府","军职","空缺"]).map(t=>btn(t,`data-tab="${t}"`,t===tab?"active":"")).join("")}</div>
+ <div id="results">${searchResults()}</div></section>`;
+}
+function finance(){
+ const b=S.books[0];
+ return `<div class="stack"><div class="grid"><section class="card">${title("各库现钱","单位 · 万贯")}<div class="pad">
+ ${facts(Object.entries(S.funds).map(([k,v])=>[k,money(v)]).concat([["累计欠付",money(S.arrears)]]))}
+ <p>本月售粮收入 ${money(S.sales)} 万贯，奏折净支出 ${money(S.extra)} 万贯。</p>
+ ${btn("内库拨补 100 万贯","data-transfer","compact")}
+ <p><select id="sellarea">${regions().filter(p=>p.province!=="凉州"&&p.stock>=1000000).map(p=>`<option value="${p.province}">${p.province} · ${money(p.stock)} 万石</option>`).join("")}</select> ${btn("售粮 100 万石","data-sell","compact")}</p>
+ <small>每笔收入 90 万贯，民心 −3，每月最多两笔。王府仓粮不参与。</small>
+ </div></section><section class="card">${title("赋税与度支",link(post("户部/户部尚书").actor))}<div class="pad">
+ <div class="filters">${["轻徭","常赋","加征"].map(t=>btn(t,`data-policy="${t}"`,S.policy===t?"active":"")).join("")}</div><p>轻徭与加征分别使田商税率系数减、增 6 个百分点，季度民心相应增、减 2 点。户部尚书的财政能力影响全国征收效率。</p>
+ <p>${btn("任免户部尚书",'data-seat="户部/户部尚书"',"jade compact")}</p>
+ <small>月结按合并预算摊付，实收含王府留用，俸饷已含在内。内库拨补和王府补贴属内部划拨。国库与地方余额不足时结转欠款。</small>
+ </div></section></div>
+ <section class="card">${title("月度收支", "万贯 / 万石 · 最近两年")}${!b?'<div class="pad">推进到下月，查看首张月报。</div>':table("月份 税收 王府留用 军费应付 常费应付 实付 额外支出 售粮收入 合并净额 欠付 入粮 出粮",S.books.map(r=>`<tr><td>${r.month}</td>${["income","royal","military","expense","paid","extra","sales","net","arrears","rice","grain"].map(k=>`<td class="${r[k]<0?"bad":""}">${money(r[k])}</td>`).join("")}</tr>`).join(""))}</section></div>`;
+}
+function army(){
+ const troops=S.troops.filter(u=>branch==="全部"||u.branch===branch);
+ return `<section class="card">${title("全国军籍", "常备军 "+money(S.army.regular)+" 万人")}<div class="pad">
+ ${facts([["军马",money(S.army.mounts)+" 万匹"],["年军费",num(S.army.budget_wan_guan)+" 万贯"],["年军粮",money(S.army.ration_kg/1000)+" 万吨"]])}
+ <p>西凉铁骑八千，分属河西军与镇羌军，已计入边军。主将军事能力影响季度士气。</p>
+ <div class="filters">${["全部","禁军","中央军","边军","水师"].map(t=>btn(t,`data-branch="${t}"`,t===branch?"active":"")).join("")}</div>
+ <small>下列为主要番号，地方兵仅计入驻军总数。此版可任将，尚未开放作战。</small></div>
+ ${table("番号 军种 在编 主将 士气 职掌 任命",troops.map(u=>`<tr><td>${u.name}</td><td>${u.branch}</td><td>${num(u.strength)}</td><td>${link(post(u.seat).actor)}</td><td>${u.morale}</td><td>${u.mission}</td><td>${btn("任将",`data-seat="${u.seat}"`,"compact")}</td></tr>`).join(""))}</section>`;
+}
+function saves(){
+ return `<div class="grid"><section class="card">${title("本机存档","每次操作自动保存")}
+ ${["auto","1","2","3"].map(k=>`<div class="item row"><div><h3>${k==="auto"?"自动存档":"存档 "+k}</h3><small>${S.slots[k]||"空档"}</small></div><div>${k!=="auto"?btn("保存",`data-save="${k}"`):""} ${S.slots[k]?btn("读取",`data-load="${k}"`,"jade"):""}</div></div>`).join("")}</section>
+ <section class="card">${title("新开一朝")}<div class="pad"><p>当今种子　${S.seed}</p>
+ <label>世界种子　<input type="number" id="seed" min="0" max="99999999" value="${Math.floor(Math.random()*10000000)}"></label><p>${btn("重新开局","data-new","red")}</p>
+ <small>换种子将重新生成人名与禀赋。州级开局基准仍由三套数据库提供。新局会覆盖自动存档，手动档保留。</small>
+ <div class="line"></div><h3>时间与政务</h3><p>自动每步推进一旬，新急奏将暂停。奏折有效期 60 日，逾期影响民心与皇权。任免改变官职与法定权限，晋阶提高官资和待遇。</p><small>本局为独立模拟。固定人口与兵额，财政按月估算，人物、派系及事件为虚构设定。</small></div></section></div>`;
+}
+
+function render(){
+ $("nav").innerHTML=Object.entries(pages).map(([k,path])=>`<button data-page="${k}" class="${k===page?"active":""}"><svg viewBox="0 0 24 24"><path d="${path}"/></svg>${k}${k==="御前奏折"&&S.pending.length?"<i>"+S.pending.length+"</i>":""}</button>`).join("");
+ $("heading").innerHTML="<h1>"+page+"</h1>";
+ $("day").textContent=S.date;
+ $("metrics").innerHTML=[
+ ["国库",money(S.funds.国库),"万贯"],["内库",money(S.funds.内库),"万贯"],
+ ["官仓",money(sum(regions(),p=>p.stock)),"万石"],["天下人口",sum(regions(),p=>p.population)/1e8,"亿"],
+ ["平均民心",Math.round(sum(regions(),p=>p.mood)/13),"/ 100"],["皇权",S.power,"/ 100"]
+ ].map(([k,v,u])=>`<div><small>${k}</small><div class="value">${v}<span>${u}</span></div></div>`).join("");
+ const draw={"天下舆图":()=>`<div class="cols">${atlas()}<div class="stack">${memorials()}${events(3)}</div></div>`,"御前奏折":()=>`<div class="grid">${memorials()}${events(6)}</div>`,"百官名册":personnel,"官职任免":personnel,"钱粮财政":finance,"军籍将领":army,"起居注":()=>events(),"存档与设置":saves};
+ $("page").innerHTML=draw[page]();
+ $("saved").textContent=S.slots.auto?"已保存 · "+S.slots.auto:"新局 · 首次操作后自动保存";
+ if($("query")){
+   $("query").value=query;
+   $("query").oninput=e=>{query=e.target.value;$("results").innerHTML=searchResults()};
+ }
+}
+function pause(){
+ clearInterval(timer);timer=null;
+ $("auto").textContent="▶ 自动";
+}
+function toggle(){
+ if(timer)return pause();
+ $("auto").textContent="Ⅱ 暂停";
+ timer=setInterval(()=>{if(!busy)act({kind:"advance",step:"旬"},true)},Number($("speed").value));
+}
+function notify(text){
+ clearTimeout(toastTimer);
+ $("toast").textContent=text;
+ $("toast").style.display="block";
+ toastTimer=setTimeout(()=>$("toast").style.display="none",3300);
+}
+function show(html){
+ pause();$("modal").innerHTML=html;
+ if(!$("panel").open)$("panel").showModal();
+ $("panel").scrollTop=0;
+}
+function confirmAction(text,action){
+ show(`<h2>请陛下裁定</h2><p>${text}</p><div class="row">${btn("取消","data-close")}${btn("确认","id=confirm","red")}</div>`);
+ $("confirm").onclick=()=>act(action);
+}
+async function act(action,auto=false){
+ if(busy)return;
+ busy=true;
+ if(!auto)pause();
+ try{
+   const pending=S.pending.map(r=>r.id);
+   const response=await fetch("/act",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,token:S.token,revision:S.revision})});
+   const result=await response.json();
+   if(!response.ok)throw Error(result.error);
+   S=result;
+   $("panel").close();
+   if(["new","load"].includes(action.kind)){page="天下舆图";area="凉州";tableMode=false;branch="全部"}
+   render();
+   if(auto&&S.pending.some(r=>r.urgent&&(!pending.includes(r.id)||r.until-S.day<=12))){pause();notify("急奏抵达或即将逾期，已暂停")}
+   if(action.kind!=="advance")notify(({save:"已保存",load:"读档成功",new:"新朝开局"})[action.kind]||S.events[0].text);
+ }catch(e){
+   pause();$("panel").close();notify(e.message);
+ }finally{busy=false}
+}
+$("auto").onclick=toggle;
+$("speed").onchange=()=>{if(timer){pause();toggle()}};
+document.addEventListener("keydown",e=>{
+ if(e.target.hasAttribute("data-area")&&(e.key==="Enter"||e.key===" ")){
+   e.preventDefault();e.target.dispatchEvent(new MouseEvent("click",{bubbles:true}));
+ }
+});
+document.addEventListener("click",e=>{
+ const el=e.target.closest("button,[data-person],[data-area]");
+ if(!el||!S||busy)return;
+ const d=el.dataset;
+ if("close" in d)$("panel").close();
+ else if(d.page){pause();page=d.page;query="";tab="全部";render();window.scrollTo(0,0)}
+ else if(d.area){area=d.area;render()}
+ else if("map" in d){tableMode=!tableMode;render()}
+ else if(d.region)regionPage(d.region);
+ else if(d.step)act({kind:"advance",step:d.step});
+ else if(d.paper)paper(+d.paper);
+ else if(d.answer)act({kind:"decide",id:+d.answer,choice:+d.choice});
+ else if(d.candidate){returnSeat=$("panel").querySelector("[data-hire]").dataset.hire;profile(d.candidate)}
+ else if(d.person){returnSeat=null;profile(d.person)}
+ else if(d.seat)appoint(d.seat);
+ else if(d.tab){tab=d.tab;render()}
+ else if(d.branch){branch=d.branch;render()}
+ else if(d.hire)confirmAction("授 "+personName(d.actor)+" 为 "+post(d.hire).label+"，原任回候补。",{kind:"staff",seat:d.hire,actor:d.actor});
+ else if(d.dismiss)confirmAction("免去 "+personName(post(d.dismiss).actor)+" 的 "+post(d.dismiss).label+" 职务？",{kind:"staff",seat:d.dismiss,actor:null});
+ else if(d.up)confirmAction("晋升一阶，差遣不变。每人每年限一次。",{kind:"promote",actor:d.up});
+ else if(d.right)act({kind:"restrain",right:d.right,enabled:S.king.includes(d.right)});
+ else if(d.policy)act({kind:"policy",value:d.policy});
+ else if("sell" in d)confirmAction("出粜"+$("sellarea").value+"仓粮一百万石？",{kind:"sell",area:$("sellarea").value});
+ else if("transfer" in d)confirmAction("从内库拨出一百万贯？",{kind:"transfer"});
+ else if(d.save)confirmAction("将本局写入存档 "+d.save+"，覆盖该位置原有进度。",{kind:"save",slot:d.save});
+ else if(d.load)confirmAction("读取存档并替换当前进度？",{kind:"load",slot:d.load});
+ else if("new" in d)confirmAction("确认以新种子开局？请先保存当前进度。",{kind:"new",seed:Number($("seed").value)});
+});
+fetch("/state").then(r=>r.json()).then(s=>{S=s;render()}).catch(e=>$("page").textContent=e.message);

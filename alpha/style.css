@@ -1,0 +1,100 @@
+*{box-sizing:border-box}
+:root{--ink:#243632;--soft:#6d7468;--jade:#155449;--red:#a4402d;--line:#ded9ca;--bg:#fdfbf3;--song:STSong,SimSun,serif;--kai:STKaiti,KaiTi,serif}
+body{margin:0;background:#eeece3;color:var(--ink);font:14px/1.6 "Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+button,select,input{font:inherit;color:inherit;border-radius:5px;border:1px solid #d8d4c5;background:#fffdf5;padding:7px 13px;cursor:pointer}
+button:hover,select:hover{border-color:#739589;background:#e4ede4}
+button:disabled{cursor:default;opacity:.48}
+button.jade,.active.jade{background:var(--jade);border-color:var(--jade);color:white}
+button.jade:hover{background:#25695d}button.red{background:#a43a26;border-color:#a43a26;color:#fff7e4}
+h1,h2,h3,p{margin:0}
+h1,h2,h3,.brand{font-family:var(--song);line-height:1.3;letter-spacing:1px}
+h1{font-size:26px}h2{font-size:21px}h3{font-size:17px}
+small,.muted,footer{font-size:13px;color:var(--soft);font-weight:400}
+small{display:block}
+aside{position:fixed;inset:0 auto 0 0;width:202px;background:linear-gradient(170deg,#123c36,#102e2b 80%);color:#f5edd6;display:flex;flex-direction:column;padding:26px 14px 18px;overflow:auto}
+.brand,.sovereign,header,.clock,.row,.filters,footer,nav button,.title,.link,.seal,.profile{display:flex;align-items:center;gap:12px}
+.brand{font:700 22px var(--kai);margin:0 auto 36px;gap:9px;white-space:nowrap}
+.brand b,.sovereign span,.seal{color:#ffedc8;background:#ab412d;outline:1px solid #f3c594;outline-offset:-4px;border-radius:4px;width:39px;height:41px;line-height:41px;text-align:center;font:700 26px/41px var(--kai)}
+.brand small{font:11px "Microsoft YaHei";letter-spacing:2px;color:#cdbb91;margin-top:5px}
+nav{display:grid;gap:6px}
+nav button{background:none;color:#cfddd4;text-align:left;border:0;font-size:15px;padding:13px 17px;letter-spacing:2px}
+nav button:hover{background:#ffffff0c}
+nav button.active{background:linear-gradient(90deg,#c7b27335,#ffffff09);color:#ffdfa6;box-shadow:inset 3px 0 #dfbe7a}
+nav svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.65;fill:none;stroke-linejoin:round;stroke-linecap:round}
+nav i{margin-left:auto;background:#ad4b34;color:white;border-radius:12px;font:12px/19px Arial;text-align:center;min-width:20px}
+.sovereign{margin-top:auto;padding:20px 14px 0;border-top:1px solid #ffffff24}
+.sovereign span{background:#254e44;outline-color:#c3ae85;border-radius:50%;font-size:20px}
+.sovereign small{color:#abbfb4}
+main{margin-left:202px;padding:0 clamp(16px,2vw,38px);max-width:1750px}
+header,footer,.row,.title{justify-content:space-between}
+header{min-height:82px}.clock{gap:6px;flex-wrap:wrap}.clock strong{font:700 18px var(--song);margin-right:12px}
+#metrics,.cols,.grid,.facts,.profiles{display:grid;gap:16px}
+#metrics{grid-template-columns:repeat(6,1fr);gap:0;padding:17px 0;background:#fcfaf1;border-radius:8px;border:1px solid var(--line);margin-bottom:18px}
+#metrics>div{padding-left:clamp(12px,1.9vw,30px);border-right:1px solid var(--line)}
+#metrics>div:last-child{border:0}
+.value{font:600 25px/1.4 Georgia,var(--song);letter-spacing:.2px}
+.value span{font:13px "Microsoft YaHei";margin-left:4px;color:var(--soft)}
+.cols{grid-template-columns:minmax(0,1.85fr) minmax(324px,1fr);align-items:start}
+.grid{grid-template-columns:1fr 1fr}
+.stack{display:grid;gap:16px;min-width:0}
+.card,dialog{background:var(--bg);border:1px solid var(--line);border-radius:8px;box-shadow:0 2px 6px #483d2710;min-width:0;overflow:hidden}
+.title{padding:15px 19px;border-bottom:1px solid var(--line);min-height:58px}
+.title h2:before{content:"";display:inline-block;background:#a54430;width:4px;height:17px;margin-right:10px;vertical-align:-1px}
+.title button,.compact{font-size:13px;padding:4px 10px}
+.pad{padding:17px 20px}
+.item{padding:15px 19px;border-bottom:1px solid #e5dfd2}
+.item:last-child{border:0}
+.link{border:0;background:none;color:var(--jade);padding:0;justify-content:flex-start;text-align:left}
+.paper{display:block;width:100%;border:0;text-align:left;background:none;border-radius:0;padding:15px 18px;border-bottom:1px solid #e5dfd2}
+.paper:last-child{border-bottom:0}
+.paper strong{font:700 17px var(--song)}
+.paper small{margin-top:6px}
+.tag{border-radius:3px;background:#e2ede4;color:var(--jade);padding:3px 7px;font:12px/1.6 "Microsoft YaHei";white-space:nowrap}
+.tag.warn{background:#f6e1d8;color:var(--red)}
+.bad{color:var(--red)}.good{color:var(--jade)}
+#map{position:relative;background:#dce5de}
+#map svg{display:block;width:100%;max-height:55vh;min-height:275px}
+.land{cursor:pointer;stroke:#948469;stroke-width:1.4;stroke-linejoin:round}
+.land:hover,.land:focus-visible{fill:#c4b185;outline:0}
+#map text{font:700 20px var(--kai);pointer-events:none;text-anchor:middle}
+#map text.count{font:13px Georgia,"Microsoft YaHei"}
+#map text.sea{font:16px var(--kai);fill:#648c8a;letter-spacing:5px}
+#map .picked{stroke:#164639;stroke-width:2.2;fill:#296259}
+.region{background:linear-gradient(108deg,#e8eee3,#fcfaf1);border-top:1px solid #cfc9b4}
+.facts{grid-template-columns:repeat(3,1fr);margin:14px 0;gap:11px}
+.facts b{font:600 18px Georgia,var(--song)}
+.filters{flex-wrap:wrap;margin-bottom:14px;gap:8px}.filters .active{background:#285a50;color:white}
+input{cursor:text;width:230px}
+table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:left;padding:11px 15px;border-bottom:1px solid #e8e4d9}
+th{font-weight:400;background:#f4f1e6;color:#62695d}
+tbody tr:hover{background:#f3f5ea}tr[data-person]{cursor:pointer}
+.scroll{overflow:auto;max-height:65vh}thead{position:sticky;top:0;z-index:1}
+.profile{margin:12px 0 16px}
+.seal{width:58px;height:62px;justify-content:center;font-size:33px;flex-shrink:0}
+.seal.green{background:#285a50}
+.profile h2{font-size:25px;margin-bottom:6px}
+meter{display:block;accent-color:var(--jade);width:100%}
+.line{border-top:1px solid var(--line);margin:15px 0}
+p{margin:9px 0}.choice{display:block;width:100%;text-align:left;margin-top:10px;padding:12px 15px}
+.choice small{margin-top:3px}
+dialog{width:min(575px,94vw);max-height:90vh;overflow:auto;color:var(--ink);padding:25px;box-shadow:0 18px 75px #081e1c40}
+dialog::backdrop{background:#10272088;backdrop-filter:blur(2px)}
+.cross{position:absolute;top:11px;right:13px;border:0;background:none;font:25px Arial;padding:3px 9px}
+#modal>h2:first-child{padding-right:24px}
+#toast{position:fixed;bottom:25px;left:50%;transform:translateX(-50%);color:white;background:#173b34;border-radius:6px;padding:11px 23px;display:none;z-index:5}
+footer{padding:16px 0}
+@media(max-width:1170px){aside{width:164px;padding:20px 9px}.brand{font-size:18px}.brand small{letter-spacing:1px}main{margin-left:164px}.value{font-size:20px}.cols{grid-template-columns:minmax(0,1.55fr) minmax(292px,1fr)}.pad,.item,.paper{padding:13px}.clock button,.clock select{padding:6px 9px}.title{padding:12px}.clock strong{font-size:16px}}
+@media(max-width:930px){aside{position:static;width:auto;padding:9px 12px}.brand{margin:0 auto 7px}.brand small,.sovereign,nav svg{display:none}.brand b{width:30px;height:31px;font-size:20px;line-height:31px}nav{display:flex;overflow:auto}nav button{padding:6px 9px;white-space:nowrap;font-size:14px;letter-spacing:0}main{margin:0;padding:0 11px}header{min-height:70px}h1{font-size:20px}}
+@media(max-width:740px){header{display:block;padding:10px 0}#heading{display:none}.clock strong{width:100%;text-align:center}.clock{justify-content:center}.clock button,.clock select{padding:6px}.cols,.grid{grid-template-columns:1fr}#metrics{grid-template-columns:repeat(3,1fr);row-gap:9px;padding:10px 0}.value{font-size:18px}.value span,small{font-size:12px}.row{flex-wrap:wrap}.facts{gap:7px}.facts b{font-size:16px}#map svg{min-height:0}#map text{font-size:24px}#map text.count{font-size:17px}footer{flex-wrap:wrap}dialog{padding:18px}.title h2{font-size:18px}.title{min-height:49px}}
+
+#modal .scroll td,#modal .scroll th{padding:9px 6px}
+#modal .scroll{max-height:51vh}
+@media(max-width:500px){
+ #metrics>div{padding-left:7px}
+ .value{font-size:16px;letter-spacing:-.4px}
+ .value span{font-size:10px;margin-left:2px}
+ #metrics>div:nth-child(3){border:none}
+ #modal .scroll td,#modal .scroll th{padding:8px 4px;font-size:12px}
+ .facts{gap:10px 6px}
+ .facts b{font-size:15px}
+}
