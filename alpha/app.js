@@ -103,6 +103,34 @@ const pages={
  "起居注":"M3 3L11 5L21 3V19L11 21L3 19ZM11 5V21M6 8L8 9M14 9L18 8M14 13L18 12",
  "存档与设置":"M4 3H17L21 7V21H3V3ZM7 3V10H16V3M7 21V14H17V21"
 };
+const navigations=[
+ ["御前",["天下舆图","御前奏折"]],
+ ["人事",["百官名册","官职任免"]],
+ ["朝局",["君臣关系","朝野人脉","恩赏与问责","情报档案"]],
+ ["国事",["钱粮财政","军籍将领"]],
+ ["档案",["起居注","存档与设置"]],
+];
+const pageHints={
+ 天下舆图:"察十三州虚实，阅各地来奏。",御前奏折:"分辨缓急，批示各地请奏。",百官名册:"查百官来历、任职和御前记录。",
+ 官职任免:"审官缺与候选，定各处差遣。",君臣关系:"读御前已知态度，留意旧闻与传言。",朝野人脉:"沿有凭据的身份关系追查。",
+ 恩赏与问责:"行恩威，留意尚未兑现的约定。",情报档案:"查已收回报，或委人访查。",钱粮财政:"查国库、内库和各州钱粮。",
+ 军籍将领:"阅兵额、军职与统属。",起居注:"溯本朝近日政务。",存档与设置:"管理本机存档与开局。",
+};
+const atlasLayers={
+  驻军:{value:r=>r.regular,label:r=>money(r.regular)+"万", hint:"驻军人数"},
+  官仓:{value:r=>r.stock,label:r=>money(r.stock)+"万石", hint:"官仓存粮"},
+  民心:{value:r=>r.mood,label:r=>r.mood+" 分",hint:"州内民心"},
+};
+const atlasPalette=["#eadbc0","#d8c9a3","#bbbc95","#9ba98a","#7b9880"];
+let atlasLayer="驻军", memorialFilter="全部";
+function navigationMarkup(){
+ return navigations.map(([group,keys])=>`<section class="nav-group" aria-label="${group}"><div class="nav-caption" aria-hidden="true">${group}</div><div class="nav-items">
+ ${keys.map(k=>`<button type="button" data-page="${k}" class="${k===page?"active":""}"${k===page?' aria-current="page"':""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${pages[k]}"/></svg><span>${k}</span>${k==="御前奏折"&&S.pending.length?`<i aria-label="待批 ${S.pending.length} 件">${S.pending.length}</i>`:""}</button>`).join("")}
+ </div></section>`).join("");
+}
+function prioritizedMemorials(rows=S.pending){
+ return [...rows].sort((a,b)=>Number(b.urgent)-Number(a.urgent)||a.until-b.until||a.id-b.id);
+}
 const geometry={
  "凉州":[158,107,"27,77 105,54 179,70 217,89 296,76 301,120 248,154 190,145 138,158 78,117 32,110"],
  "雍州":[248,184,"190,145 248,154 301,120 334,146 325,199 291,225 239,214 194,231 170,190"],
@@ -131,33 +159,52 @@ function outline(coords){
  }).join(" ");
 }
 function atlas(){
- const p=S.provinces[area];
- return `<section class="card">${title("十三州形势",btn(tableMode?"切换舆图":"州情列表","data-map"))}
- ${tableMode?table("州名 人口 驻军 仓粮 民心 治安",regions().map(r=>`<tr><td>${btn(r.province,`data-area="${r.province}"`,"link")}</td><td>${money(r.population)}万</td><td>${money(r.regular)}万</td><td>${money(r.stock)}万</td><td>${r.mood}</td><td>${r.order}</td></tr>`).join("")):`
- <div id="map"><svg viewBox="0 0 750 437" aria-label="中华帝国十三州示意图">
+ const p=S.provinces[area], mode=atlasLayers[atlasLayer], all=regions();
+ const values=all.map(mode.value), low=Math.min(...values), high=Math.max(...values);
+ const color=r=>atlasPalette[Math.min(4,Math.floor((mode.value(r)-low)/Math.max(1,high-low)*5))];
+ const reportCount=S.pending.filter(r=>r.area===area).length;
+ const renderLayers=Object.keys(atlasLayers).map(k=>btn(k,`type="button" data-atlas-layer="${k}" aria-pressed="${atlasLayer===k}"`,"compact")).join("");
+ return `<section class="card atlas-card" aria-labelledby="atlas-title">
+ <div class="title atlas-title"><div><span class="section-kicker">疆域 · 十三州</span><h2 id="atlas-title">十三州形势</h2></div>
+ <div class="atlas-controls" role="group" aria-label="舆图显示选项">${tableMode?"":renderLayers}${btn(tableMode?"返回舆图":"州情列表",`type="button" data-map aria-pressed="${tableMode}"`,"compact atlas-switch")}</div></div>
+ ${tableMode?table("州名 人口 驻军 仓粮 民心 治安",all.map(r=>`<tr class="${area===r.province?"atlas-row-current":""}"><td>${btn(r.province,`data-area="${r.province}" aria-pressed="${area===r.province}"`,"link")}</td><td>${money(r.population)}万</td><td>${money(r.regular)}万</td><td>${money(r.stock)}万</td><td>${r.mood}</td><td>${r.order}</td></tr>`).join("")):`
+ <div id="map"><svg viewBox="0 0 750 437" role="group" aria-label="中华帝国十三州示意图 · ${mode.hint}">
  <defs><filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".48" numOctaves="3" stitchTiles="stitch"/></filter>
- <pattern id="waves" width="25" height="15" patternUnits="userSpaceOnUse"><path d="M0 7Q6 1 12 7T25 7" stroke="#829f9e" opacity=".2" fill="none"/></pattern></defs>
- <rect width="750" height="437" fill="url(#waves)"/>
- ${regions().map((r,i)=>`<polygon class="land ${area===r.province?"picked":""}" role="button" tabindex="0" aria-label="${r.province}" data-area="${r.province}" points="${outline(geometry[r.province][2])}" fill="${["#d9c69a","#e0d4ac","#cfcca3","#d7c9ad","#c3c5a6","#e3d8bb","#c2cfb0","#dfc6a9","#c5caac","#b4c3ae","#cacaa2","#b5c7a4","#c1c7ac"][i]}"/>`).join("")}
- <g pointer-events="none" fill="none" stroke="#658e92" stroke-width="3" opacity=".72">
+ <linearGradient id="sea-chart" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e7e3cb"/><stop offset="1" stop-color="#c4d8cf"/></linearGradient>
+ <pattern id="waves" width="25" height="15" patternUnits="userSpaceOnUse"><path d="M0 7Q6 1 12 7T25 7" stroke="#688d85" opacity=".19" fill="none"/></pattern>
+ <pattern id="map-grid" width="38" height="38" patternUnits="userSpaceOnUse"><path d="M38 0H0V38" fill="none" stroke="#677a68" opacity=".13"/></pattern></defs>
+ <rect width="750" height="437" fill="url(#sea-chart)"/><rect width="750" height="437" fill="url(#waves)"/><rect width="750" height="437" fill="url(#map-grid)"/>
+ ${all.map(r=>`<polygon class="land ${area===r.province?"picked":""}" role="button" tabindex="0" aria-label="${r.province} · ${mode.hint} ${mode.label(r)}" aria-pressed="${area===r.province}" data-area="${r.province}" points="${outline(geometry[r.province][2])}" fill="${color(r)}"><title>${r.province} · ${mode.hint} ${mode.label(r)}</title></polygon>`).join("")}
+ <g pointer-events="none" fill="none" stroke="#53858a" stroke-width="3" opacity=".78">
  <path d="M96 108Q165 104 212 145T299 132Q308 71 372 82Q411 89 388 167T456 182T543 124"/>
  <path d="M167 265Q177 346 259 324T371 315Q435 302 475 317T613 275L642 284"/>
  </g>
  <g stroke="#53674b" fill="none" opacity=".38" pointer-events="none">${[[65,89],[111,106],[212,100],[190,269],[239,251],[269,340],[308,113],[398,106],[590,46],[421,362],[612,300],[509,365],[273,142]].map(([x,y])=>`<path transform="translate(${x} ${y})" d="M-16 7L-5 -9L1 0L6 -6L16 7M-9 7L-5 -9M1 6L6 -6"/>`).join("")}</g>
- <rect width="750" height="437" filter="url(#grain)" opacity=".12" pointer-events="none"/>
- ${regions().map(r=>{
- const [x,y]=geometry[r.province],c=r.province===area?"#fff5d7":"#263d32";
- return `<g transform="translate(${x} ${y})" fill="${c}" pointer-events="none"><text>${r.province}</text><text class="count" y="18">${money(r.regular)} 万</text>${S.pending.some(a=>a.area===r.province)?'<circle cx="29" cy="-11" r="5" fill="#b4432b" stroke="#fff4cc" stroke-width="1.4"/>':""}${r.province==="直隶"?'<path fill="#a53925" d="M-32 -13l7 7 -7 7 -7 -7Z"/>':""}</g>`}).join("")}
- <text class="sea" x="688" y="231">东海</text>
- <g transform="translate(65 253)" stroke="#587975"><path fill="#587975" d="M0 -27L7 9L0 3L-7 9Z"/><text y="-34" stroke="none" fill="#587975">北</text></g>
- </svg></div><div class="row pad muted" style="padding-block:8px"><span>数字为驻军人数　<span class="bad">●</span> 待批奏折　<span class="bad">◆</span> 长安</span><span>州界示意</span></div>`}
- <div class="region pad">${pair(`<h2>${area}　<small style="display:inline">${p.region}</small></h2>`,link(post(p.seat).actor))}
+ <rect width="750" height="437" filter="url(#grain)" opacity=".10" pointer-events="none"/>
+ ${all.map(r=>{
+ const [x,y]=geometry[r.province],c=r.province===area?"#fff3d4":"#18372f";
+ return `<g transform="translate(${x} ${y})" fill="${c}" pointer-events="none"><text>${r.province}</text><text class="count" y="18">${mode.label(r)}</text>${S.pending.some(a=>a.area===r.province)?'<circle cx="31" cy="-11" r="5" fill="#b4432b" stroke="#fff4cc" stroke-width="1.4"/>':""}${r.province==="直隶"?'<path fill="#a53925" d="M-32 -13l7 7 -7 7 -7 -7Z"/>':""}</g>`}).join("")}
+ <text class="sea" x="685" y="231">东海</text>
+ <g transform="translate(71 283)" stroke="#46685f" pointer-events="none"><circle r="23" fill="none" opacity=".55"/><path fill="#46685f" d="M0 -17L5 12L0 7L-5 12Z"/><path d="M-17 0H17" opacity=".5"/><text y="-33" stroke="none" fill="#46685f">北</text></g>
+ </svg></div><div class="atlas-legend"><span>${mode.hint} <span class="atlas-swatches" aria-label="从低到高">${atlasPalette.map(c=>`<i style="--swatch:${c}"></i>`).join("")}</span> 低 → 高</span><span><span class="bad">●</span> 待批　<span class="bad">◆</span> 长安　·　州界示意</span></div>`}
+ <div class="region atlas-region pad">
+ <div class="atlas-region-heading"><div><span class="section-kicker">所选州域</span><h3>${area}<small>${p.region}</small></h3></div><div class="atlas-region-official"><small>治州官员</small>${link(post(p.seat).actor)}</div></div>
  ${facts([["户口",money(p.population)+" 万"],["官仓",money(p.stock)+" 万石"],["驻军",money(p.regular)+" 万"],["民心 / 治安",p.mood+" / "+p.order],["年产粮豆",money(p.grain_t)+" 万吨"],["水利增益","+"+p.works+"%"]])}
- ${pair(p.resources.join(" · "),btn("查看州政",`data-region="${area}"`,"compact"))}</div></section>`;
+ <div class="atlas-region-actions"><small>${p.resources.join(" · ")} ${reportCount?` · ${reportCount} 件待批`:""}</small>${btn("查看州政 →",`data-region="${area}"`,"compact jade")}</div></div></section>`;
 }
-function memorials(){
- return `<section class="card">${title("御前奏折",tag("待批 "+S.pending.length,!!S.pending.length))}
- ${S.pending.map(r=>`<button data-paper="${r.id}" class="paper"><div class="row"><strong>${r.title}</strong>${tag(r.urgent?"急奏":"常奏",r.urgent)}</div><small>${r.area}　·　${personName(r.author)}　/　${r.until-S.day} 日后逾期</small></button>`).join("")||'<p class="pad">奏折已清。每季有新奏抵达。</p>'}</section>`;
+function memorials({limit=0}={}){
+ const queue=prioritizedMemorials(), urgent=queue.filter(r=>r.urgent).length;
+ const filtered=limit||memorialFilter==="全部"?queue:queue.filter(r=>r.urgent===(memorialFilter==="急奏"));
+ const shown=limit?filtered.slice(0,limit):filtered;
+ const tabs=limit?"":`<div class="memorial-filters" role="group" aria-label="筛选奏折">${[["全部",queue.length],["急奏",urgent],["常奏",queue.length-urgent]].map(([name,count])=>btn(name+" "+count,`type="button" data-memorial-filter="${name}" aria-pressed="${memorialFilter===name}"`,"compact")).join("")}</div>`;
+ return `<section class="card memorial-queue" aria-labelledby="memorial-title">
+ <div class="title"><div><span class="section-kicker">值房 · 先急后缓</span><h2 id="memorial-title">御前奏折</h2></div>${tag(`待批 ${queue.length}`,urgent>0)}</div>
+ ${tabs}${shown.map(r=>{
+ const days=r.until-S.day, soon=days<=12;
+ const deadline=days<0?"已逾期":days===0?"今日到期":days+" 日后到期";
+ return `<button type="button" data-paper="${r.id}" class="paper memorial-ticket ${r.urgent?"memorial-urgent":""}"><span class="memorial-meta">${tag(r.urgent?"急奏":"常奏",r.urgent)}<small class="${soon?"bad":""}">${deadline}</small></span><strong>${r.title}</strong><span class="memorial-meta"><small>${r.area} · ${personName(r.author)}</small><span class="memorial-arrow" aria-hidden="true">→</span></span></button>`;
+ }).join("")||`<p class="pad">${queue.length?"此类暂无待批奏折。":"奏折已清。每季有新奏抵达。"}</p>`}
+ ${limit?`<div class="memorial-footer">${navBtn("御前奏折",queue.length>limit?`查看全部 ${queue.length} 件 →`:"打开御前奏折 →")}</div>`:""}</section>`;
 }
 function events(limit){
  return `<section class="card">${title("起居注",limit?navBtn("起居注"):"<small>最近 120 条</small>")}${S.events.slice(0,limit||120).map(r=>`<div class="item"><small>${r.date}</small>${r.text}</div>`).join("")}</section>`;
@@ -652,44 +699,66 @@ async function appoint(id){
  ${table("候补 官资 出力 组织 财政 统御 廉洁 态度 任命",candidates.map(p=>`<tr><td>${btn(p.name,`data-candidate="${p.id}"`,"link")}</td><td>${grade(p)}</td><td><b class="good">${fit[p.id]}</b></td><td>${p.admin}</td><td>${p.finance}</td><td>${p.war}</td><td>${p.virtue}</td><td>${p.loyal}</td><td>${btn("授职",`data-hire="${id}" data-actor="${p.id}"`,"jade compact")}</td></tr>`).join(""))}`);
 }
 const isRoster=()=>page==="百官名册";
+const workTabs=(items,key,value)=>`<div class="filters work-tabs" role="group" aria-label="分类筛选">${items.map(t=>btn(t,`data-${key}="${t}" aria-pressed="${t===value}"`,t===value?"active":"")).join("")}</div>`;
+function workHeader(section,name,description,aside=""){
+ return `<header class="work-heading"><div><span class="work-kicker">${section}</span><h2>${name}</h2><p>${description}</p></div>${aside}</header>`;
+}
 function searchResults(){
- const match=s=>s.includes(query.trim());
+ const terms=query.trim().split(/\s+/).filter(Boolean);
+ const match=s=>terms.every(term=>s.includes(term));
+ let body,headers,count;
  if(isRoster()){
- const rows=roster().filter(p=>match([p.name,p.home,p.faction,label(p)].join(" "))&&(tab==="全部"||p.kind===tab||tab==="候补"&&p.alive&&p.grade&&!p.post));
- return table("姓名 身份 官资 现任差遣 状态 派系 组织 财政 统御 态度",rows.map(p=>`<tr data-person="${p.id}"><td><span class="roster-identity">${portraitThumbnail(p)}<strong class="good">${escapeGenealogy(p.name)}</strong></span></td><td>${p.kind}</td><td>${grade(p)}</td><td>${label(p)}</td><td>${statusName(p)}</td><td>${p.faction}</td><td>${p.admin}</td><td>${p.finance}</td><td>${p.war}</td><td>${p.loyal}</td></tr>`).join("")||'<tr><td colspan="9">查无此人</td></tr>');
+  const rows=roster().filter(p=>match([p.name,p.home,p.faction,label(p)].join(" "))&&(tab==="全部"||p.kind===tab||tab==="候补"&&p.alive&&p.grade&&!p.post));
+  headers="人物 身份 官资 现任差遣 状态 派系 组织 财政 统御 态度";
+  count=rows.length;
+  body=rows.map(p=>`<tr data-person="${p.id}"><td><button type="button" data-person="${p.id}" class="roster-identity work-person">${portraitThumbnail(p)}<strong>${escapeGenealogy(p.name)}</strong></button></td><td>${p.kind}</td><td>${grade(p)}</td><td>${label(p)}</td><td>${statusName(p)}</td><td>${p.faction}</td><td>${p.admin}</td><td>${p.finance}</td><td>${p.war}</td><td>${p.loyal}</td></tr>`).join("");
+ }else{
+  const seats=Object.values(S.posts).filter(s=>match(s.label+" "+personName(s.actor)+" "+s.area)&&(tab==="全部"||tab==="空缺"&&!s.actor||tab==="州府"&&S.provinces[s.area]||tab==="中枢"&&s.area==="全国"&&!s.force||tab==="军职"&&s.force));
+  headers="差遣 职品 现任 官资 法定权项 操作";
+  count=seats.length;
+  body=seats.map(s=>`<tr><td><strong>${s.label}</strong><small>${s.area}</small></td><td>${s.locked?"超品":S.grades[s.grade]}</td><td>${s.actor?link(s.actor):tag("空缺",true)}</td><td>${s.actor?grade(entry(s.actor)):"—"}</td><td class="work-wrap">${s.rights.join("、")||"—"}</td><td>${s.locked?tag("专属"):btn("任免",`data-seat="${s.id}"`,"jade compact")}</td></tr>`).join("");
  }
- const seats=Object.values(S.posts).filter(s=>match(s.label+personName(s.actor))&&(tab==="全部"||tab==="空缺"&&!s.actor||tab==="州府"&&S.provinces[s.area]||tab==="中枢"&&s.area==="全国"&&!s.force||tab==="军职"&&s.force));
- return table("差遣 职品 现任 官资 法定权项 操作",seats.map(s=>`<tr><td>${s.label}</td><td>${s.locked?"超品":S.grades[s.grade]}</td><td>${link(s.actor)}</td><td>${s.actor?grade(entry(s.actor)):"—"}</td><td>${s.rights.join("、")}</td><td>${s.locked?tag("专属"):btn("任免",`data-seat="${s.id}"`,"jade compact")}</td></tr>`).join("")||'<tr><td colspan="6">没有符合条件的官职</td></tr>');
+ return `<div class="work-results-caption" role="status">匹配 ${count} ${isRoster()?"人":"职"}</div>${count?table(headers,body):'<p class="work-empty">没有匹配结果。请更换关键词或筛选分类。</p>'}`;
 }
 function personnel(){
- return `<section class="card">${title(isRoster()?"人物档案 · "+roster().length+" 人":"官缺与任命",isRoster()?"点击姓名查阅履历":"调任现职者，先卸任原职")}
- <div class="pad filters"><input id="query" placeholder="搜索姓名或差遣" autocomplete="off">
- ${(isRoster()?["全部","文","武","宗室","世家","商贾","候补"]:["全部","中枢","州府","军职","空缺"]).map(t=>btn(t,`data-tab="${t}"`,t===tab?"active":"")).join("")}</div>
+ const rosterPage=isRoster(), total=rosterPage?roster().length:Object.keys(S.posts).length;
+ const caption=`<div class="work-total"><b>${num(total)}</b><small>${rosterPage?"在册人物":"朝廷差遣"}</small></div>`;
+ return `<section class="card work-area work-register">
+ ${workHeader(rosterPage?"人物志":"吏部",rosterPage?"查阅百官与宗室":"查缺、任免、调任",rosterPage?"从名册进入人物档案，查看家族树、权责与履历。":"选择差遣查看法定权项与候补；调任现职者，须先卸原职。",caption)}
+ <div class="work-controls"><label for="query">${rosterPage?"查人物":"查差遣"}<input id="query" type="search" placeholder="${rosterPage?"姓名、籍贯、派系或差遣":"差遣、地名或现任姓名"}" autocomplete="off"></label>
+ ${workTabs(rosterPage?["全部","文","武","宗室","世家","商贾","候补"]:["全部","中枢","州府","军职","空缺"],"tab",tab)}</div>
  <div id="results">${searchResults()}</div></section>`;
 }
 function finance(){
- const b=S.books[0];
- return `<div class="stack"><div class="grid"><section class="card">${title("各库现钱","单位 · 万贯")}<div class="pad">
- ${facts(Object.entries(S.funds).map(([k,v])=>[k,money(v)]).concat([["累计欠付",money(S.arrears)]]))}
- <p>本月售粮收入 ${money(S.sales)} 万贯，奏折净支出 ${money(S.extra)} 万贯。</p>
- ${btn("内库拨补 100 万贯","data-transfer","compact")}
- <p><select id="sellarea">${regions().filter(p=>p.province!=="凉州"&&p.stock>=1000000).map(p=>`<option value="${p.province}">${p.province} · ${money(p.stock)} 万石</option>`).join("")}</select> ${btn("售粮 100 万石","data-sell","compact")}</p>
- <small>每笔收入 90 万贯，民心 −3，每月最多两笔。王府仓粮不参与。</small>
+ const latest=S.books[0], areas=regions().filter(p=>p.province!=="凉州"&&p.stock>=1000000);
+ return `<div class="stack work-area">
+ <section class="card">${workHeader("户部总览","钱粮与度支","现钱、月度收支与积欠分开展示。",`<div class="work-total"><b>${escapeGenealogy(S.policy)}</b><small>现行赋税</small></div>`)}
+ <div class="pad work-balance">${facts(Object.entries(S.funds).map(([k,v])=>[k,money(v)+" 万贯"]).concat([["累计欠付",`<span class="${S.arrears>0?"bad":""}">${money(S.arrears)} 万贯</span>`]]))}</div></section>
+ <div class="grid work-ledgers"><section class="card">${title("库藏调度","本月") }
+ <div class="pad">${facts([["售粮收入",money(S.sales)+" 万贯"],["奏折净支出",money(S.extra)+" 万贯"]])}
+ <div class="work-action"><div><b>内库拨补</b><small>每次拨款 100 万贯，属于内部划拨。</small></div>${btn("拨补 100 万贯","data-transfer","compact jade")}</div>
+ <div class="work-action"><div><label for="sellarea"><b>择仓售粮</b></label><small>每笔售粮 100 万石，收入 90 万贯、民心 −3，每月最多两笔。</small></div>
+ <div class="work-actions"><select id="sellarea" ${areas.length?"":"disabled"}>${areas.map(p=>`<option value="${p.province}">${p.province} · ${money(p.stock)} 万石</option>`).join("")||"<option>暂无可售官仓</option>"}</select> ${btn("售粮",`data-sell ${areas.length?"":"disabled"}`,"compact")}</div></div>
+ <small>王府仓粮不参与售粮。</small>
  </div></section><section class="card">${title("赋税与度支",link(post("户部/户部尚书").actor))}<div class="pad">
- <div class="filters">${["轻徭","常赋","加征"].map(t=>btn(t,`data-policy="${t}"`,S.policy===t?"active":"")).join("")}</div><p>轻徭与加征分别使田商税率系数减、增 6 个百分点，季度民心相应增、减 2 点。户部尚书的财政改革出力影响全国征收效率。</p>
- <p>${btn("任免户部尚书",'data-seat="户部/户部尚书"',"jade compact")}</p>
- <small>月结按合并预算摊付，实收含王府留用，俸饷已含在内。内库拨补和王府补贴属内部划拨。国库与地方余额不足时结转欠款。</small>
+ ${workTabs(["轻徭","常赋","加征"],"policy",S.policy)}
+ <p>轻徭、加征分别使田商税率系数减、增 6 个百分点，季度民心相应增、减 2 点。户部尚书的财政改革出力影响全国征收效率。</p>
+ <div class="work-action"><div><b>户部尚书</b><small>主持田商税征收与财政改革。</small></div>${btn("任免户部尚书",'data-seat="户部/户部尚书"',"jade compact")}</div>
  </div></section></div>
- <section class="card">${title("月度收支", "万贯 / 万石 · 最近两年")}${!b?'<div class="pad">推进到下月，查看首张月报。</div>':table("月份 税收 王府留用 军费应付 常费应付 实付 额外支出 售粮收入 合并净额 欠付 入粮 出粮",S.books.map(r=>`<tr><td>${r.month}</td>${["income","royal","military","expense","paid","extra","sales","net","arrears","rice","grain"].map(k=>`<td class="${r[k]<0?"bad":""}">${money(r[k])}</td>`).join("")}</tr>`).join(""))}</section></div>`;
+ <section class="card">${title("月度收支","最近两年 · 万贯 / 万石")}
+ ${latest?`<div class="pad work-month"><b>最近月结 · ${latest.month}</b>${facts([["税收",money(latest.income)+" 万贯"],["实际支出",money(latest.paid)+" 万贯"],["合并净额",`<span class="${latest.net<0?"bad":"good"}">${money(latest.net)} 万贯</span>`]])}</div>`:""}
+ ${!latest?'<p class="work-empty">推进到下月，查看首张月报。</p>':table("月份 税收 王府留用 军费应付 常费应付 实付 额外支出 售粮收入 合并净额 欠付 入粮 出粮",S.books.map(r=>`<tr><td>${r.month}</td>${["income","royal","military","expense","paid","extra","sales","net","arrears","rice","grain"].map(k=>`<td class="${r[k]<0?"bad":""}">${money(r[k])}</td>`).join("")}</tr>`).join(""))}
+ <p class="pad muted">月结按合并预算摊付；实收含王府留用，俸饷计入支出。内库拨补和王府补贴不算新增收入；余额不足则结转欠款。</p></section></div>`;
 }
 function army(){
  const troops=S.troops.filter(u=>branch==="全部"||u.branch===branch);
- return `<section class="card">${title("全国军籍", "常备军 "+money(S.army.regular)+" 万人")}<div class="pad">
- ${facts([["军马",money(S.army.mounts)+" 万匹"],["年军费",num(S.army.budget_wan_guan)+" 万贯"],["年军粮",money(S.army.ration_kg/1000)+" 万吨"]])}
- <p>西凉铁骑八千，分属河西军与镇羌军，已计入边军。主将军事能力影响季度士气。</p>
- <div class="filters">${["全部","禁军","中央军","边军","水师"].map(t=>btn(t,`data-branch="${t}"`,t===branch?"active":"")).join("")}</div>
- <small>下列为主要番号，地方兵仅计入驻军总数。此版可任将，尚未开放作战。</small></div>
- ${table("番号 军种 在编 主将 士气 职掌 任命",troops.map(u=>`<tr><td>${u.name}</td><td>${u.branch}</td><td>${num(u.strength)}</td><td>${link(post(u.seat).actor)}</td><td>${u.morale}</td><td>${u.mission}</td><td>${btn("任将",`data-seat="${u.seat}"`,"compact")}</td></tr>`).join(""))}</section>`;
+ return `<div class="stack work-area"><section class="card">
+ ${workHeader("枢密军籍","全国军籍","查看主将、在编兵力与士气；当前可任将，未开放作战。",`<div class="work-total"><b>${money(S.army.regular)} 万</b><small>全国常备军</small></div>`)}
+ <div class="pad">${facts([["军马",money(S.army.mounts)+" 万匹"],["年军费",num(S.army.budget_wan_guan)+" 万贯"],["年军粮",money(S.army.ration_kg/1000)+" 万吨"]])}</div></section>
+ <section class="card">${title("各军番号",`<span class="muted">${troops.length} 支 · ${num(sum(troops,u=>u.strength))} 名在编</span>`)}
+ <div class="work-controls">${workTabs(["全部","禁军","中央军","边军","水师"],"branch",branch)}</div>
+ ${troops.length?table("番号 军种 在编 主将 士气 职掌 任命",troops.map(u=>`<tr><td><strong>${u.name}</strong></td><td>${u.branch}</td><td>${num(u.strength)}</td><td>${link(post(u.seat).actor)}</td><td><div class="work-morale"><meter min="0" max="100" value="${u.morale}" aria-label="${u.name}士气"></meter><b>${u.morale}</b></div></td><td class="work-wrap">${u.mission}</td><td>${btn("任将",`data-seat="${u.seat}"`,"compact")}</td></tr>`).join("")):'<p class="work-empty">该军种暂无主要番号。</p>'}
+ <p class="pad muted">西凉铁骑八千，分属河西军与镇羌军，已计入边军。地方兵仅计入驻军总数；主将军事能力影响季度士气。</p></section></div>`;
 }
 function saves(){
  return `<div class="grid"><section class="card">${title("本机存档","每次操作自动保存")}
@@ -701,8 +770,11 @@ function saves(){
 }
 
 function render(){
- $("nav").innerHTML=Object.entries(pages).map(([k,path])=>`<button data-page="${k}" class="${k===page?"active":""}"><svg viewBox="0 0 24 24"><path d="${path}"/></svg>${k}${k==="御前奏折"&&S.pending.length?"<i>"+S.pending.length+"</i>":""}</button>`).join("");
- $("heading").innerHTML="<h1>"+page+"</h1>";
+ $("nav").innerHTML=navigationMarkup();
+ const group=navigations.find(([,keys])=>keys.includes(page))?.[0]||"御前";
+ $("heading").innerHTML=`<span class="section-kicker shell-eyebrow">景和朝 <span aria-hidden="true">/</span> ${group}</span><h1>${page}</h1><p class="shell-hint">${pageHints[page]}</p>`;
+ $("sovereign").dataset.person=S.emperor;
+ $("sovereign-name").textContent=personName(S.emperor);
  $("day").textContent=S.date;
  $("me").dataset.person=S.emperor;
  $("me").innerHTML="天子 · "+(S.ended?"已驾崩":S.people[S.emperor].status==="失能"?"失能":S.hours+" 时可用");
@@ -713,7 +785,7 @@ function render(){
  ["官仓",money(sum(regions(),p=>p.stock)),"万石"],["天下人口",sum(regions(),p=>p.population)/1e8,"亿"],
  ["平均民心",Math.round(sum(regions(),p=>p.mood)/13),"/ 100"],["皇权",S.power,"/ 100"]
  ].map(([k,v,u])=>`<div><small>${k}</small><div class="value">${v}<span>${u}</span></div></div>`).join("");
- const draw={"君臣关系":court,"朝野人脉":court,"恩赏与问责":court,"情报档案":court,"天下舆图":()=>`<div class="cols">${atlas()}<div class="stack">${memorials()}${events(3)}</div></div>`,"御前奏折":()=>`<div class="grid">${memorials()}${events(6)}</div>`,"百官名册":personnel,"官职任免":personnel,"钱粮财政":finance,"军籍将领":army,"起居注":()=>events(),"存档与设置":saves};
+ const draw={"君臣关系":court,"朝野人脉":court,"恩赏与问责":court,"情报档案":court,"天下舆图":()=>`<div class="court-board">${atlas()}<div class="stack court-rail">${memorials({limit:4})}${events(3)}</div></div>`,"御前奏折":()=>`<div class="court-board memorial-board">${memorials()}${events(6)}</div>`,"百官名册":personnel,"官职任免":personnel,"钱粮财政":finance,"军籍将领":army,"起居注":()=>events(),"存档与设置":saves};
  $("page").innerHTML=(S.ended?'<div class="card pad bad">天子驾崩，本局已终。请在存档与设置中读档或另开新局。</div>':"")+draw[page]();
  $("saved").textContent=S.slots.auto?"已保存 · "+S.slots.auto:"新局 · 首次操作后自动保存";
  if($("courtQuery"))$("courtQuery").oninput=e=>{query=e.target.value;const doc=document.createElement("div");doc.innerHTML=court();$("page").querySelector("tbody").innerHTML=doc.querySelector("tbody").innerHTML};
@@ -724,11 +796,11 @@ function render(){
 }
 function pause(){
  clearInterval(timer);timer=null;
- $("auto").textContent="▶ 自动";
+ $("auto").textContent="▶ 自动";$("auto").setAttribute("aria-pressed","false");
 }
 function toggle(){
  if(timer)return pause();
- $("auto").textContent="Ⅱ 暂停";
+ $("auto").textContent="Ⅱ 暂停";$("auto").setAttribute("aria-pressed","true");
  timer=setInterval(()=>{if(!busy)act({kind:"advance",step:"旬"},true)},Number($("speed").value));
 }
 function notify(text){
@@ -757,7 +829,7 @@ async function act(action,auto=false){
    if(!response.ok)throw Error(result.error);
    S=result;
    $("panel").close();
-   if(["new","load"].includes(action.kind)){page="天下舆图";area="凉州";tableMode=false;branch="全部"}
+   if(["new","load"].includes(action.kind)){page="天下舆图";area="凉州";tableMode=false;atlasLayer="驻军";memorialFilter="全部";branch="全部"}
    render();
    if(auto&&S.pending.some(r=>r.urgent&&(!pending.includes(r.id)||r.until-S.day<=12))){pause();notify("急奏抵达或即将逾期，已暂停")}
    if(action.kind!=="advance")notify(({save:"已保存",load:"读档成功",new:"新朝开局"})[action.kind]||S.events[0].text);
@@ -768,7 +840,7 @@ async function act(action,auto=false){
 $("auto").onclick=toggle;
 $("speed").onchange=()=>{if(timer){pause();toggle()}};
 document.addEventListener("keydown",e=>{
- if(e.target.hasAttribute("data-area")&&(e.key==="Enter"||e.key===" ")){
+ if(e.target.matches?.("polygon[data-area]")&&(e.key==="Enter"||e.key===" ")){
    e.preventDefault();e.target.dispatchEvent(new MouseEvent("click",{bubbles:true}));
  }
 });
@@ -786,9 +858,11 @@ document.addEventListener("click",e=>{
    const action={kind:"social",op:d.order,actor:d.who,amount,contract:d.contract};
    confirmAction(personName(d.who)+" · "+el.textContent+(moneyOp?" "+num(amount)+" 贯":"")+"，耗时 1 小时。",action);
  }
- else if(d.page){$("panel").close();pause();page=d.page;query="";tab="全部";render();window.scrollTo(0,0)}
- else if(d.area){area=d.area;render()}
- else if("map" in d){tableMode=!tableMode;render()}
+ else if(d.page){$("panel").close();pause();page=d.page;query="";tab="全部";render();window.scrollTo(0,0);$("page").focus({preventScroll:true})}
+ else if(d.area){area=d.area;render();document.querySelector(`[data-area="${area}"]`)?.focus({preventScroll:true})}
+ else if(d.atlasLayer){atlasLayer=d.atlasLayer;render();document.querySelector(`[data-atlas-layer="${atlasLayer}"]`)?.focus({preventScroll:true})}
+ else if(d.memorialFilter){memorialFilter=d.memorialFilter;render();document.querySelector(`[data-memorial-filter="${memorialFilter}"]`)?.focus({preventScroll:true})}
+ else if("map" in d){tableMode=!tableMode;render();document.querySelector("[data-map]")?.focus({preventScroll:true})}
  else if(d.region)regionPage(d.region);
  else if(d.step)act({kind:"advance",step:d.step});
  else if(d.paper)paper(+d.paper);

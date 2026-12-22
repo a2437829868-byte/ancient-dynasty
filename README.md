@@ -20,7 +20,7 @@
 
 ### 皇帝视角 Alpha（推荐）
 
-1. [下载家族事件试玩 ZIP](https://github.com/a2437829868-byte/ancient-dynasty/archive/refs/heads/phase3-family-wealth-readonly.zip) 并解压。
+1. [下载家族事件试玩 ZIP](https://github.com/a2437829868-byte/ancient-dynasty/archive/refs/heads/phase3-estates-court-ui.zip) 并解压。
 2. 安装 Python 3.11。
 3. Windows 双击 [start-alpha.cmd](start-alpha.cmd)，或在项目根目录运行：
 

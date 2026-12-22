@@ -1,16 +1,40 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>庙堂与江湖 · 景和朝</title><link rel="stylesheet" href="/style.css"><link rel="icon" href="/favicon.ico"></head>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>庙堂与江湖 · 景和朝</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/shell.css">
+  <link rel="stylesheet" href="/workspaces.css">
+  <link rel="stylesheet" href="/theme.css">
+  <link rel="icon" href="/favicon.ico">
+</head>
 <body>
-<aside><div class="brand"><b>周</b><div>庙堂与江湖<small>中 华 帝 国　·　α</small></div></div>
-<nav id="nav"></nav>
-<div class="sovereign" data-person="P0001"><span>御</span><div>周承钧<small>天子 · 长安</small></div></div>
+<a class="skip-link" href="#page">跳至当前事务</a>
+<aside class="shell-sidebar">
+  <div class="brand"><b aria-hidden="true">周</b><div>庙堂与江湖<small>中 华 帝 国　·　α</small></div></div>
+  <nav id="nav" aria-label="朝廷职司"></nav>
+  <button type="button" class="sovereign" id="sovereign"><span aria-hidden="true">御</span><div><b id="sovereign-name">天子</b><small>皇帝档案 · 长安</small></div></button>
 </aside>
-<main><header><div id="heading"></div><div class="clock"><button id="me" class="compact"></button><strong id="day"></strong>
-<button data-step="日">一日</button><button data-step="旬">一旬</button><button data-step="月">一月</button>
-<select id="speed" aria-label="自动推进速度"><option value="2300">1 倍</option><option value="1050">2 倍</option><option value="440">5 倍</option></select>
-<button class="jade" id="auto">▶ 自动</button></div></header>
-<div id="metrics"></div><div id="page">正在调阅三库档册…</div>
-<footer><span>州级沙盒　/　皇帝视角 Alpha</span><span id="saved"></span></footer></main>
+<main class="shell-main">
+  <header class="shell-header">
+    <div id="heading"></div>
+    <section class="shell-calendar" aria-label="起居与时间推进">
+      <div class="calendar-status"><strong id="day"></strong><button type="button" id="me" class="compact"></button></div>
+      <div class="clock" role="group" aria-label="时间推进">
+        <button type="button" data-step="日">一日</button><button type="button" data-step="旬">一旬</button><button type="button" data-step="月">一月</button>
+        <select id="speed" aria-label="自动推进速度"><option value="2300">1 倍</option><option value="1050">2 倍</option><option value="440">5 倍</option></select>
+        <button type="button" class="jade" id="auto" aria-pressed="false">▶ 自动</button>
+      </div>
+    </section>
+  </header>
+  <div id="metrics" aria-label="朝廷概况"></div>
+  <div id="page" tabindex="-1">正在调阅三库档册…</div>
+  <footer><span>州级沙盒　/　皇帝视角 Alpha</span><span id="saved"></span></footer>
+</main>
 <dialog id="panel"><div id="modal"></div><button class="cross" data-close aria-label="关闭">×</button></dialog>
-<div id="toast" role="status"></div><script src="/app.js"></script></body></html>
+<div id="toast" role="status"></div>
+<script src="/app.js"></script>
+</body>
+</html>

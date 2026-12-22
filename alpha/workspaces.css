@@ -1,0 +1,29 @@
+/* Functional workspaces: local hierarchy and controls; global palette lives in theme.css. */
+.work-area .work-heading{min-height:0;align-items:center;gap:1rem;flex-wrap:wrap;padding:clamp(1rem,2vw,1.75rem);border-bottom:1px solid var(--line);background:linear-gradient(100deg,var(--sunken,#e9ecdf),transparent 72%)}
+.work-heading h2{font-size:clamp(1.4rem,2.2vw,1.9rem);margin:.2rem 0}
+.work-heading p{margin:.35rem 0 0;color:var(--soft);max-width:56ch}
+.work-kicker{color:var(--jade);font-size:.87rem;font-weight:700;letter-spacing:.16em}
+.work-total{padding:.2rem 0 .2rem 1rem;border-inline-start:2px solid var(--bronze,#9a753c)}
+.work-total b{display:block;font:700 clamp(1.25rem,2.2vw,1.8rem)/1.2 Georgia,var(--song)}
+.work-controls{display:flex;align-items:end;flex-wrap:wrap;gap:.75rem 1.2rem;padding:.8rem 1.2rem;border-bottom:1px solid var(--line)}
+.work-controls label{display:grid;gap:.25rem;min-width:min(100%,16rem);font-weight:700}
+.work-controls input{width:100%;min-width:0;font-weight:400}
+.work-area .work-tabs{margin:0;gap:.4rem;flex-wrap:wrap}
+.work-area .work-tabs button{min-height:2.35rem;padding:.3rem .65rem}
+.work-area .work-tabs button[aria-pressed=true]{border-color:var(--jade);font-weight:700}
+.work-results-caption{padding:.4rem 1.2rem;color:var(--soft);font-size:.85rem}
+.work-area .scroll{scrollbar-gutter:stable}
+.work-area .work-person{padding:.15rem .35rem;gap:.5rem;background:transparent;border:1px solid transparent;color:var(--jade);min-height:2.6rem}
+.work-area .work-person:hover,.work-area .work-person:focus-visible{border-color:var(--jade);background:var(--sunken,#e9ecdf)}
+.work-area .work-wrap{white-space:normal;min-width:9rem}
+.work-empty{padding:1rem 1.2rem;margin:0;color:var(--soft)}
+.work-area .work-balance .facts,.work-month .facts{grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr));margin:.15rem 0;gap:1rem}
+.work-balance .facts>div,.work-month .facts>div{border-inline-start:1px solid var(--line);padding-inline-start:.8rem}
+.work-ledgers{grid-template-columns:repeat(2,minmax(0,1fr))}
+.work-area .work-action{border-top:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem 1rem;padding:.85rem 0}
+.work-action label,.work-actions select{max-width:100%}
+.work-action .work-actions,.work-morale{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+.work-morale{flex-wrap:nowrap}
+.work-morale meter{width:4rem}
+@media(max-width:880px){.work-ledgers{grid-template-columns:1fr}}
+@media(max-width:540px){.work-area .work-heading,.work-controls{padding:.85rem}.work-controls label{width:100%}.work-area .scroll{max-height:57vh}}

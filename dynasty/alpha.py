@@ -20,6 +20,9 @@ STATIC = {
     "/": ("alpha/index.html", "text/html"),
     "/app.js": ("alpha/app.js", "text/javascript"),
     "/style.css": ("alpha/style.css", "text/css"),
+    "/shell.css": ("alpha/shell.css", "text/css"),
+    "/workspaces.css": ("alpha/workspaces.css", "text/css"),
+    "/theme.css": ("alpha/theme.css", "text/css"),
     "/favicon.ico": ("alpha/favicon.svg", "image/svg+xml"),
 }
 
