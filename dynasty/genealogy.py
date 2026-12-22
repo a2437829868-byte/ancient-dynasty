@@ -4,7 +4,7 @@ import sqlite3
 from pathlib import Path
 
 SCHEMA = Path(__file__).resolve().parents[1] / "data" / "genealogy.sql"
-TABLES = ("clan", "clan_branch", "clan_membership", "parentage", "marriage")
+TABLES = ("clan", "clan_branch", "clan_membership", "parentage", "marriage", "guardian", "family_event")
 
 
 class Genealogy:
@@ -19,6 +19,10 @@ class Genealogy:
             for person, row in people.items():
                 if row["kind"] == "宗室":
                     self.member("ZHOU/" + person, person, "ZHOU", source="开局周氏宗籍", status="宗室")
+
+    def register(self, actor):
+        with self.db:
+            self.db.execute("INSERT INTO character VALUES(?)", (actor,))
 
     def close(self):
         self.db.close()

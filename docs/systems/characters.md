@@ -1,6 +1,6 @@
 # 人物系统 · 第一阶段
 
-[任务面板截图](../alpha/characters.png) · [数据库](../data/characters.db) · [表结构](../data/characters.sql) · [规则生成器](../dynasty/character_data.py)
+[任务面板截图](../../alpha/characters.png) · [数据库](../../data/characters.db) · [表结构](../../data/characters.sql) · [规则生成器](../../dynasty/character_data.py)
 
 ## 在景和朝试用
 

@@ -36,8 +36,8 @@ def portrait_url(actor, person, seed):
     return f"/portraits/{actor}.webp"
 
 
-def fingerprint(legacy=False):
-    h = hashlib.sha256(b"reign-1" if legacy else b"reign-3")
+def fingerprint(legacy=False, previous=False):
+    h = hashlib.sha256(b"reign-1" if legacy else b"reign-3" if previous else b"reign-4")
     files = ["offices.db", "military.db", "economy.db", "zhonghua.json"]
     if not legacy:
         files.append("characters.db")
@@ -47,8 +47,9 @@ def fingerprint(legacy=False):
 
 
 class Session:
-    def __init__(self, folder, legacy=None, previous=None):
+    def __init__(self, folder, legacy=None, previous=None, relations=None):
         self.previous = previous
+        self.relations = relations
         self.legacy = legacy
         self.folder = folder
         self.folder.mkdir(parents=True, exist_ok=True)
@@ -63,6 +64,8 @@ class Session:
 
     def source(self, slot):
         path = self.path(slot)
+        if not path.is_file() and self.relations and (self.relations / path.name).is_file():
+            return self.relations / path.name
         if not path.is_file() and self.previous and (self.previous / path.name).is_file():
             return self.previous / path.name
         if not path.is_file() and self.legacy:
@@ -91,7 +94,7 @@ class Session:
     def read(self, slot):
         data = json.loads(self.source(slot).read_text(encoding="utf8"))
         old = data["version"] == fingerprint(legacy=True)
-        if not old and data["version"] not in (self.version, V2):
+        if not old and data["version"] not in (self.version, fingerprint(previous=True), V2):
             raise ValueError("开局模板或版本不同")
         count = len(data["actions"]) if old else data.get("migration", 0)
         if not 0 <= count <= len(data["actions"]):
@@ -163,6 +166,7 @@ class Session:
         data = g.characters.detail(a, task)
         data["social"] = g.social.visible(g.emperor, a)
         data["genealogy"] = g.genealogy.profile(a, g.g.day, g.emperor)
+        data["genealogy"]["family"] = g.family.visible(a)
         if debug:
             data["debug"] = g.social.debug(a)
         elif a != g.emperor:
@@ -232,7 +236,7 @@ class Handler(BaseHTTPRequestHandler):
         if not self.local():
             return self.send_error(403)
         if self.path == "/version":
-            return self.reply({"game": "dynasty-society"})
+            return self.reply({"game": "dynasty-family"})
         if urlsplit(self.path).path == "/candidates":
             game = self.server.session.game
             key = parse_qs(urlsplit(self.path).query).get("seat", [""])[0]
@@ -275,7 +279,7 @@ class Handler(BaseHTTPRequestHandler):
             if not 0 < size <= 4096:
                 raise ValueError("命令过长")
             self.server.session.change(json.loads(self.rfile.read(size)))
-        except (KeyError, ValueError, TypeError, OSError) as e:
+        except (KeyError, ValueError, PermissionError, TypeError, OSError) as e:
             return self.reply({"error": str(e)}, status=400)
         self.reply(self.server.session.state())
 
@@ -284,20 +288,22 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--port", type=int, default=8767)
     p.add_argument("--no-browser", action="store_true")
+    p.add_argument("--save-dir", type=Path, help="使用单独试玩档目录，不读取旧档")
     args = p.parse_args()
     url = f"http://127.0.0.1:{args.port}/"
     if not args.no_browser:
         try:
             with urllib.request.urlopen(url + "version", timeout=2) as response:
-                if json.load(response).get("game") == "dynasty-society":
+                if json.load(response).get("game") == "dynasty-family":
                     webbrowser.open(url)
                     return
         except (OSError, ValueError):
             pass
     with HTTPServer(("127.0.0.1", args.port), Handler) as server:
-        server.session = Session(
-            ROOT / "saves" / "society", ROOT / "saves" / "alpha", ROOT / "saves" / "characters"
-        )
+        server.session = (Session(args.save_dir) if args.save_dir else Session(
+            ROOT / "saves" / "family", ROOT / "saves" / "alpha", ROOT / "saves" / "characters",
+            relations=ROOT / "saves" / "society",
+        ))
         print(url, flush=True)
         if not args.no_browser:
             webbrowser.open(url)

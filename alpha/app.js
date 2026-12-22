@@ -24,6 +24,26 @@ const signed=n=>n>0?"+"+n:n;
 let debugView=false;
 const socialTabs=["人际关系","社会身份","恩怨往事","政治归属","承诺与义务","已知情报"];
 const escapeGenealogy=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function familyPanel(id,g){
+ const e=escapeGenealogy,p=entry(id),f=g.family;
+ const roles=f.guardians.map(r=>'<div class="item">'+pair(link(r.ward===id?r.guardian:r.ward),
+   tag((r.ward===id?'监护人':'受监护人')+(r.active?' · 在任':' · 已结束')))+
+   '<small>第 '+r.start+' 日起 · '+(r.active?'成年为止':e(r.reason))+' · '+e(r.source)+'</small></div>').join("");
+ const files=f.events.map(r=>'<div class="item">'+pair(e(r.kind)+' · '+e(r.id),tag(e(r.status),r.status==='退回'))+
+   '<p>'+link(r.actor)+' → '+link(r.other)+(r.child?' · 新生 '+link(r.child):'')+'</p>'+
+   '<small>第 '+r.due+' 日结算 · '+e(r.evidence)+(r.result?' · '+e(r.result):'')+'</small></div>').join("");
+ const ops=p.age>=18?[["婚姻","登记合婚呈请"],...(g.marriages.some(r=>r.legal_status==="在册"&&r.stop===null)?[["出生","登记孕报"]]:[])]:
+   [["收养","登记收养呈请"],["监护","登记监护裁定"]];
+ const form=f.jurisdiction&&p.alive&&!S.ended?`<form id="familyForm" class="family-form">
+   <label>案由 <select name="op">${ops.map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join("")}</select></label>
+   <label id="familyOther">另一方 <select name="other" required></select></label>
+   <label>案牍编号或凭据 <input name="evidence" required minlength="3" maxlength="80" placeholder="如：宗正合婚簿第七号"></label>
+   <label class="family-attest"><input type="checkbox" name="attested" required> 已核验双方呈请、法定监护人同意或有效裁定；孕报须有合法婚姻</label>
+   <button class="jade" type="submit">送交宗正登记</button>
+   <small>此处仅录入已具凭据的周氏宗籍案卷，不代当事人决定婚育。婚姻、收养与监护次日审结；登记孕报后按 280 日自动结算。</small></form>`:"";
+ return '<h3>宗正案卷</h3>'+form+(files||'<p class="muted">无已知案卷</p>')+
+   '<h3>法定监护</h3>'+(roles||'<p class="muted">无已知记录</p>');
+}
 function genealogyPanel(id,g){
  const e=escapeGenealogy;
  const group=(name,rows)=>'<h3>'+name+'</h3>'+(rows.join("")||'<p class="muted">无已知记录</p>');
@@ -35,7 +55,7 @@ function genealogyPanel(id,g){
  const legal=g.legal_ancestors.filter(r=>!g.ancestors.some(b=>b.person===r.person&&b.generation===r.generation)).map(r=>pair(link(r.person),'上溯 '+r.generation+' 代'));
  return '<p>只列御前可查的宗籍与亲缘凭据。同姓不等于亲属；无记录不等于没有亲属。</p>'+
  group("宗族与房支",member)+group("亲子与收养",relative)+group("婚姻",marriage)+
- group("血缘祖先",ancestors)+group("其他谱系记录（含收养）",legal);
+ group("血缘祖先",ancestors)+group("其他谱系记录（含收养）",legal)+familyPanel(id,g);
 }
 const openSocial=(id,name,text=name)=>btn(text,'data-social="'+id+'" data-view="'+name+'"',"compact");
 function intelligence(rows){
@@ -355,6 +375,22 @@ async function profile(id,section="总览",task=""){
    display("行政");
  }
  if($("taskName"))$("taskName").onchange=e=>profile(id,"任务",e.target.value);
+ if($("familyForm")){
+   const form=$("familyForm"), other=form.elements.other, op=form.elements.op;
+   const sync=()=>{
+     const birth=op.value==="出生"; $("familyOther").hidden=birth; other.disabled=birth;
+     other.innerHTML='<option value="">请选择人物</option>'+roster().filter(q=>q.id!==id&&q.alive&&
+       q.age>=(op.value==="收养"?Math.max(25,p.age+18):18)&&
+       (op.value!=="婚姻"||q.sex!==p.sex)).map(q=>`<option value="${e(q.id)}">${e(q.name)} · ${e(q.age)}岁 · ${e(q.home)}</option>`).join("");
+   };
+   op.onchange=sync;sync();
+   form.onsubmit=async event=>{
+     event.preventDefault();
+     await act({kind:"family",op:op.value,actor:id,other:other.disabled?null:other.value,
+       evidence:form.elements.evidence.value,attested:form.elements.attested.checked});
+     await profile(id,"宗谱");
+   };
+ }
  if($("schedule")){
    const form=$("schedule");
    form.oninput=()=>{

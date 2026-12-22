@@ -7,7 +7,7 @@ from .bureaucracy import connect
 
 def handbook(db):
     lines = ["# 中华帝国官制表", "",
-             "[调用与判权规则](government.md) · [原始职官表](../data/offices.csv)", "",
+             "[调用与判权规则](government.md) · [原始职官表](../../data/offices.csv)", "",
              "名额按机构和辖区计算，* 表示按需。品阶栏为建议职品，个人俸禄按官资计算。"
              "同名职位须附机构名。无固定品阶包括未入流、加衔及差遣。", "",
              "## 文武散阶与本俸", "",
@@ -48,7 +48,7 @@ def main():
     args = parser.parse_args()
     db = connect()
     if args.handbook:
-        Path("docs/offices.md").write_text(handbook(db), encoding="utf8", newline="\n")
+        Path("docs/systems/offices.md").write_text(handbook(db), encoding="utf8", newline="\n")
         return
     if args.route:
         rows = db.execute("SELECT step,office FROM track WHERE route=? ORDER BY step", (args.route,))

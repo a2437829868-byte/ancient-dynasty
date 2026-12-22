@@ -198,3 +198,7 @@ dialog:has(#dossier){width:min(930px,95vw);padding:18px 22px 22px}
 @media(min-width:651px) and (min-height:561px){
  #dossier .folio-header:has(.folio-painted){grid-template-columns:148px minmax(0,1fr)}
 }
+
+.family-form{display:grid;gap:.65rem;margin:.7rem 0 1rem;padding:.8rem;border:1px solid var(--line,#c9bca3);border-radius:6px}
+.family-form label:not(.family-attest){display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.family-form label[hidden]{display:none}.family-form .family-attest{display:flex;gap:.5rem;align-items:flex-start}.family-form button{justify-self:start}

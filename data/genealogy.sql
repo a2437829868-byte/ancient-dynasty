@@ -34,3 +34,29 @@ CREATE INDEX clan_membership_person ON clan_membership(person,start);
 CREATE INDEX parentage_child ON parentage(child,start);
 CREATE INDEX parentage_parent ON parentage(parent,start);
 CREATE INDEX marriage_spouse_b ON marriage(spouse_b,start);
+CREATE TABLE guardian(
+    id TEXT PRIMARY KEY NOT NULL,
+    ward TEXT NOT NULL REFERENCES character(id),
+    guardian TEXT NOT NULL REFERENCES character(id) CHECK(guardian<>ward),
+    start INTEGER NOT NULL, expires INTEGER NOT NULL CHECK(expires>start),
+    stop INTEGER CHECK(stop>=start), source TEXT NOT NULL, reason TEXT
+);
+CREATE UNIQUE INDEX guardian_active ON guardian(ward) WHERE stop IS NULL;
+CREATE INDEX guardian_caretaker ON guardian(guardian,stop);
+CREATE INDEX guardian_due ON guardian(expires) WHERE stop IS NULL;
+CREATE TABLE family_event(
+    id TEXT PRIMARY KEY NOT NULL,
+    kind TEXT NOT NULL CHECK(kind IN ('婚姻','出生','收养','监护')),
+    actor TEXT NOT NULL REFERENCES character(id),
+    other TEXT NOT NULL REFERENCES character(id) CHECK(actor<>other),
+    filed INTEGER NOT NULL, due INTEGER NOT NULL CHECK(due>filed),
+    evidence TEXT NOT NULL,
+    marriage_id TEXT REFERENCES marriage(id),
+    status TEXT NOT NULL CHECK(status IN ('待结算','已登记','退回')),
+    result TEXT NOT NULL DEFAULT '',
+    child TEXT REFERENCES character(id),
+    settled INTEGER
+);
+CREATE INDEX family_event_due ON family_event(due,id) WHERE status='待结算';
+CREATE INDEX family_event_actor ON family_event(actor,filed);
+CREATE INDEX family_event_other ON family_event(other,filed);

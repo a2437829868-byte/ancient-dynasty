@@ -14,7 +14,7 @@ def render(data):
         return "、".join(f"{k} {v:,}{UNITS[k]}" for k, v in r["annual"].items())
     lines = [
         "# 中华帝国州郡志", "",
-        "[世界设定](empire.md) · [郡级原表](../data/commanderies.csv) · [查询说明](atlas.md)", "",
+        "[世界设定](empire.md) · [郡级原表](../../data/commanderies.csv) · [查询说明](atlas.md)", "",
         "开局基线。人口单位为人，粮豆合计为吨/年。每州产出由辖郡汇总，州郡不可重复相加。", "",
         "| 州 | 地理 | 郡数 | 人口 | 粮豆合计 |",
         "| --- | --- | ---: | ---: | ---: |",
@@ -42,4 +42,4 @@ def render(data):
 
 
 if __name__ == "__main__":
-    Path("docs/gazetteer.md").write_text(render(load()), encoding="utf-8", newline="\n")
+    Path("docs/world/gazetteer.md").write_text(render(load()), encoding="utf-8", newline="\n")

@@ -7,6 +7,7 @@ from .characters import Characters
 from .demo import snapshot
 from .economy import Economy
 from .endowment import SHI
+from .family import Family
 from .genealogy import Genealogy
 from .military import Military
 from .social import Society
@@ -65,6 +66,7 @@ class Reign:
         self.migration = 0
         self.social = None
         self.genealogy = None
+        self.family = None
         self.social_start = 0
         self.aliases = {}
         self.e = Economy(Military(Government(crown_actor=EMPEROR, king_actor=KING)))
@@ -141,6 +143,7 @@ class Reign:
         self.social_start = len(self.actions)
         self.social = Society(self)
         self.genealogy = Genealogy(self.people, royal=True)
+        self.family = Family(self)
 
     def upgrade(self):
         self.migration = len(self.actions)
@@ -155,6 +158,8 @@ class Reign:
                 self.social.record_event(
                     "身故", actor, EMPEROR, f"讣告/{actor}", cause, delay=self.social.delay(actor)
                 )
+        if self.family:
+            self.family.death(actor)
         if p["post"]:
             post = self.posts[p["post"]]
             self.characters.duty_hours.pop(p["post"], None)
@@ -220,6 +225,17 @@ class Reign:
         self.aliases[{EMPEROR: "天子", KING: "初代西凉王"}.get(actor, name)] = actor
         self.people[actor] = p
         return p
+
+    def spawn_child(self, actor, name, sex, home):
+        if actor in self.people:
+            raise ValueError("新生人物编号冲突")
+        self.g.register(actor)
+        p = self.people[actor] = dict(id=actor, name=name, kind="宗室", grade=None,
+            home=home, age=0, admin=0, finance=0, war=0, virtue=50, ambition=50,
+            loyal=65, favor=0, post=None, faction="宗室", trait="慎重", origin="宗室出身",
+            career=[date(self.g.day) + "　出生 · 宗正登记"], pay=0, rice=0)
+        self.characters.spawn(actor, p, born=(self.g.day, sex))
+        self.social.register_birth(actor)
 
     def _court(self):
         rng = self.rng
@@ -701,6 +717,8 @@ class Reign:
                         self.social.tick()
                     if self.characters.ended:
                         return
+                    if self.family:
+                        self.family.tick()
             else:
                 self.g.advance_to(nxt)
             for r in list(self.pending):
@@ -722,6 +740,8 @@ class Reign:
             self.characters.check_time(EMPEROR, 1)
         if kind == "social" and self.social:
             self.social.command(action)
+        elif kind == "family" and self.family:
+            self.family.command(action)
         elif kind == "schedule":
             self.characters.schedule(action["actor"], action["plan"])
             self.log(self.people[action["actor"]]["name"] + " 调整每日安排。")

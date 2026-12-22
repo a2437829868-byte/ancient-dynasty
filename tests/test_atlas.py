@@ -53,5 +53,5 @@ class AtlasTests(unittest.TestCase):
                 validate(data)
 
     def test_reference_matches_data(self):
-        path = Path(__file__).resolve().parents[1] / "docs/gazetteer.md"
+        path = Path(__file__).resolve().parents[1] / "docs/world/gazetteer.md"
         self.assertEqual(path.read_text(encoding="utf-8"), render(self.data))

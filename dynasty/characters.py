@@ -106,7 +106,7 @@ class Characters:
         }
         self.preference = dict(db.execute("SELECT * FROM personality_definition"))
 
-    def spawn(self, actor, p):
+    def spawn(self, actor, p, *, born=None):
         rng = Random(f"{self.game.seed}:{actor}:life")
         apt = {k: round(bound(rng.gauss(57, 16))) for k in APT}
         personality = {k: rng.randint(10, 95) for k in PERSON}
@@ -120,7 +120,7 @@ class Characters:
             "圆融": "宽容",
         }
         personality[legacy[p["trait"]]] = rng.randint(75, 93)
-        birth = self.now - p["age"] * 365 - rng.randrange(365)
+        birth = born[0] if born else self.now - p["age"] * 365 - rng.randrange(365)
         post = self.game.posts.get(p["post"])
         task = duties(post, p["kind"])
         schedule = DEFAULT.copy()
@@ -144,7 +144,7 @@ class Characters:
             if task and s in self.tasks[task]:
                 base = rng.gauss(69, 9)
             base = {"财政": p["finance"], "组织": p["admin"], "统御": p["war"]}.get(s, min(95, base))
-            base = round(bound(base), 2)
+            base = 0.0 if born else round(bound(base), 2)
             potential = round(min(100, max(base + 2, 42 + 0.65 * aptitude + rng.randint(-9, 9))), 2)
             skills[s] = {
                 "base": base,
@@ -158,6 +158,9 @@ class Characters:
         sex = (
             "女" if p["kind"] in ("世家", "商贾", "宗室") and not post and rng.random() < 0.48 else "男"
         )
+        if born:
+            sex = born[1]
+            schedule.update(sleep=14, work=0, study=0, training=0, private=10)
         self.rows[actor] = r = {
             "apt": apt,
             "personality": personality,
@@ -165,6 +168,7 @@ class Characters:
             "schedule": schedule,
             "rng": rng,
             "birth": birth,
+            "born_in_game": bool(born),
             "sex": sex,
             "alive": True,
             "status": "正常履职",
@@ -357,6 +361,8 @@ class Characters:
         ]
 
     def schedule(self, actor, plan):
+        if self.game.people[actor]["age"] < 6:
+            raise ValueError("幼儿使用照护日程，不能自行安排公务与练习")
         if (
             not isinstance(plan, dict)
             or plan.keys() != DEFAULT.keys()
@@ -618,6 +624,11 @@ class Characters:
             p = self.game.people[actor]
             if day == r["birth_next"]:
                 p["age"] = (day - r["birth"]) // 365
+                if r["born_in_game"] and not r.get("custom"):
+                    if p["age"] == 6:
+                        r["schedule"].update(sleep=10, study=2, private=12)
+                    if p["age"] == 18:
+                        r["schedule"] = DEFAULT.copy()
                 r["birth_next"] += 365
                 self.wake[r["birth_next"]].add(actor)
             if day == r["ill_due"]:

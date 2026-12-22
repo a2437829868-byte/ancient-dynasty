@@ -1,6 +1,6 @@
 # 军籍数据库与兵权接口 · 0.0.5
 
-[大纲](military.md) · [军籍模板](../data/military.db) · [配置](../data/military.json) · [建表与视图](../data/military.sql) · [生成器](../dynasty/muster.py) · [调用代码](../dynasty/military.py) · [测试](../tests/test_military.py)
+[大纲](military.md) · [军籍模板](../../data/military.db) · [配置](../../data/military.json) · [建表与视图](../../data/military.sql) · [生成器](../../dynasty/muster.py) · [调用代码](../../dynasty/military.py) · [测试](../../tests/test_military.py)
 
 ## 从一个问题开始
 
@@ -105,7 +105,7 @@ SELECT banner, area_name, special, arm, sum(strength) AS troops
 FROM roster WHERE pay_class='西凉铁骑' GROUP BY banner,area_name,special,arm;
 ~~~
 
-修改[配置](../data/military.json)、[州郡表](../data/commanderies.csv)或[官制数据库](../data/offices.db)后，在根目录执行以下命令。重建通过后才替换模板。自动测试还会比较从源文件重建的全部表与已提交模板。
+修改[配置](../../data/military.json)、[州郡表](../../data/commanderies.csv)或[官制数据库](../../data/offices.db)后，在根目录执行以下命令。重建通过后才替换模板。自动测试还会比较从源文件重建的全部表与已提交模板。
 
 ~~~sh
 python -m dynasty.muster

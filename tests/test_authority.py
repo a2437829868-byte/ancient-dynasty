@@ -27,7 +27,7 @@ class AuthorityTests(unittest.TestCase):
         self.assertEqual(db.execute("PRAGMA integrity_check").fetchone()[0], "ok")
         for name,n in {"office":486,"grade":18,"peerage":6,"merit":12}.items():
             self.assertEqual(db.execute(f"SELECT COUNT(*) FROM {name}").fetchone()[0], n)
-        self.assertEqual(handbook(self.gov.db), Path("docs/offices.md").read_text(encoding="utf8"))
+        self.assertEqual(handbook(self.gov.db), Path("docs/systems/offices.md").read_text(encoding="utf8"))
 
     def gov_template(self):
         from dynasty.bureaucracy import connect

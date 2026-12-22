@@ -1,103 +1,106 @@
 # 庙堂与江湖 · Ancient Dynasty
 
-[DOT 开发交接与人物系统七阶段路线](docs/roadmap.md)
+> 以个人为视角，以家族为延续，在真实运转的古代帝国中经营一生。
 
-以个人为视角、家族为延续的古代文字模拟游戏。世界设定为架空的中华帝国，定都直隶长安，天子姓周。十三州共一亿五千万人，西凉王领八千铁骑守边。重点是让官员、商人和军队争用同一批有限资源，让玩家能查明每个结果的来由。
+**[立即试玩](#快速开始)** ｜ **[整体架构](docs/architecture/architecture.md)** ｜ **[开发路线](docs/development/roadmap.md)** ｜ **[完整文档](docs/README.md)** ｜ **[更新日志](CHANGELOG.md)**
 
-[下载完整项目 ZIP](https://github.com/a2437829868-byte/ancient-dynasty/archive/refs/heads/main.zip) 后解压，按下面的方式启动。[两版对照与数据说明](docs/architecture.md#playable)
+《庙堂与江湖》是一款开发中的架空古代文字模拟游戏。目标是让玩家成为帝国中的一个真实人物，走上治国、仕途、从军、经商或家族经营之路。玩家与 NPC 共享同一套资源、信息与权限规则；官位不是万能权限，兵马需要钱粮，每个决策都应能追溯结果。
 
-### [皇帝视角 Alpha · 景和朝](docs/alpha.md)
+![皇帝视角 Alpha](alpha/preview.png)
 
-Windows 双击 [start-alpha.cmd](start-alpha.cmd) 或运行 `python -m dynasty.alpha`。进入十三州舆图，批阅奏折、任免文武官员、调节税制与查看月报。需要 Python 3.11。本机独立存档，支持按日、旬、月和自动推进。
+## 世界设定
 
-[第二阶段 · 君臣关系、恩赏与情报](docs/society.md) · [御前交互截图](alpha/society.png)
+- **中华帝国**：定都直隶长安，天子姓周，十三州共一亿五千万人。
+- **模拟尺度**：以 143 个郡市为完整模拟单位，县乡保留行政建制与官职，采用简化结算。
+- **权力结构**：西凉王领八千铁骑守边，拥有地方任免与统兵权，仍受朝廷节制。
 
-[人物属性与任务判定](docs/characters.md) · [人物档案截图](alpha/characters.png) · [查看界面](alpha/preview.png) · [玩法与数据口径](docs/alpha.md)
+详见[帝国开局](docs/world/empire.md)与[十三州州郡志](docs/world/gazetteer.md)。人口、财赋和军籍等数值均为架空演示设定。
 
-### [试玩《十三州春荒》](demo/index.html)
+## 快速开始
 
-下载仓库后用浏览器打开 demo/index.html 即可离线游玩。保留同目录的脚本和样式文件。你以天子身份处理三州春荒，九旬内可动用官仓、跨州调粮和向民间买粮。点击「玩法」查看月末考核规则。浏览器单独保存本局进度，不写入正式数据库。
+### 皇帝视角 Alpha（推荐）
 
-[查看春荒界面](demo/preview.png) · 州级开局数据来自经济库，更新模板后运行 python -m dynasty.demo 刷新快照。人物、事件和赈务额度为本局设定。
+1. [下载家族事件试玩 ZIP](https://github.com/a2437829868-byte/ancient-dynasty/archive/refs/heads/phase3-family-events.zip) 并解压。
+2. 安装 Python 3.11。
+3. Windows 双击 [start-alpha.cmd](start-alpha.cmd)，或在项目根目录运行：
 
-**[中华帝国开局设定](docs/empire.md)** · **[整体架构设计](docs/architecture.md)** · [工程与数据规范](docs/engineering.md) · [调粮原型](docs/prototype.md) · [开发路线与验收](docs/roadmap.md) · [开发日志](CHANGELOG.md)
+```sh
+python -m dynasty.alpha
+```
 
-**[模拟层级](docs/architecture.md#scale)** · **[结算频率](docs/architecture.md#cadence)**　以郡为最基层的完整模拟单位。县乡保留行政建制和官职，实行简化模拟。
+浏览器访问 <http://127.0.0.1:8767/>。可以批阅奏折、任免文武官员、调整税制、查看月报及人物档案。宗室人物的「宗谱」页可[登记和查阅宗正案卷](docs/systems/genealogy.md)。支持按日、旬、月与自动推进，使用本机独立存档。
 
-## [中华帝国经济与财政制度大纲](docs/economy.md)
+[玩法手册](docs/play/alpha.md) · [人物档案](alpha/characters.png) · [御前交互](alpha/society.png)
 
-[经济与财政数据库](data/economy.db) · [接口与运行示例](docs/economy-api.md) · [钱粮分账试算](docs/economy.md#budget) · [西凉财政](docs/economy.md#liang)
+### 十三州春荒（独立小游戏）
 
-143 个郡市、81 种商品。按郡查人口与地力，征税、拨粮、发饷、撮合订单、组织商运。西凉王府的公帑与王爵私俸分账。
+下载后在浏览器打开 [demo/index.html](demo/index.html)，无需 Python。九旬内通过官仓、跨州调粮和民间买粮救济三州，浏览器独立保存本局进度。
 
-~~~sh
-python -m dynasty.economy
+[试玩截图](demo/preview.png) · [调粮原型说明](docs/play/prototype.md)
+
+## 当前开发进度
+
+本试玩版本为皇帝视角 Alpha 与底层制度原型，开局数据版本仍为 0.0.6。下列区分已实现内容和规划，避免把设计目标误认为已有玩法。
+
+| 系统 | 已实现或可调用 | 后续方向 |
+| --- | --- | --- |
+| [人物](docs/systems/characters.md) | 260 人、90 项属性、日程、成长与生命周期 | 家族、仕途和自主行动 |
+| [家族与宗族](docs/systems/genealogy.md) | 有凭据的宗谱、婚育登记、收养与法定监护 | 族产、分家与继承 |
+| [社会关系](docs/systems/society.md) | 有方向的关系、事件记忆、承诺、消息与调查 | 派系形成与自主决策 |
+| [官制](docs/systems/government.md) | 官职、差遣、爵位、实际授权与待遇 | 科举、人才竞争、地方治理 |
+| [经济](docs/systems/economy.md) | 143 个郡市、81 种商品、钱粮账本、财政与商运试算 | 季节生产、民间经营、技术扩散 |
+| [军事](docs/systems/military.md) | 军籍、兵权、动员、军饷和军费试算 | 行军、补给、战损与战争 |
+| [世界](docs/world/gazetteer.md) | 十三州行政区划、人口、地力与物产资料 | 多政权与外交 |
+
+人物系统按七阶段推进：属性与生命周期 → 关系与事件记忆 → 家族与宗族 → 人才与仕途 → 自主人物 → 派系与朝局 → 夺嫡与跨代。正式进度见[路线与验收](docs/development/roadmap.md)，实际交付以[更新日志](CHANGELOG.md)为准。长期跨代模拟尚未完成。
+
+## 项目结构
+
+| 目录 | 用途 |
+| --- | --- |
+| `dynasty/` | 模拟规则、数据与运行入口 |
+| `data/` | 开局设定、配置与各系统数据库 |
+| `alpha/` | 皇帝视角试玩界面及截图 |
+| `demo/` | 独立的十三州春荒小游戏 |
+| `tests/` | 自动化测试 |
+| `docs/` | [完整设计与开发文档](docs/README.md) |
+
+### 文档导航
+
+| 分类 | 入口 |
+| --- | --- |
+| 总体架构与开发规范 | [整体架构](docs/architecture/architecture.md) · [工程规范](docs/architecture/engineering.md) |
+| 人物与制度 | [人物](docs/systems/characters.md) · [社会关系](docs/systems/society.md) · [官制表](docs/systems/offices.md) |
+| 财政与军事 | [经济设计](docs/systems/economy.md) · [经济接口](docs/systems/economy-api.md) · [军制](docs/systems/military.md) · [军事接口](docs/systems/military-api.md) |
+| 世界资料 | [帝国设定](docs/world/empire.md) · [地图与数据](docs/world/atlas.md) · [州郡志](docs/world/gazetteer.md) |
+| 试玩与开发 | [Alpha](docs/play/alpha.md) · [原型](docs/play/prototype.md) · [开发路线](docs/development/roadmap.md) |
+
+## 开发与验收
+
+项目原型仅依赖 Python 标准库。在项目根目录运行：
+
+```sh
+python -m dynasty
+python -m dynasty.scenario
+python -m unittest discover -s tests -v
+```
+
+<details>
+<summary>各系统命令行示例</summary>
+
+```sh
 python -m dynasty.economy --area 武威郡
 python -m dynasty.economy --price 颍川郡 麦
-~~~
-
-## [中华帝国军制大纲](docs/military.md)
-
-已批准的设计涵盖 90 万常备军、150 万府兵、[十三州驻军](docs/military.md#map)、[军饷与军费](docs/military.md#pay)和[军事权限](docs/military.md#command)。军籍、兵权、动员与军费试算已可调用。
-
-[军制数据库](data/military.db) · [配置](data/military.json) · [接口、数据字典和示例](docs/military-api.md)
-
-~~~sh
-python -m dynasty.military --province 全国
-python -m dynasty.military --area 武威郡
 python -m dynasty.military --unit 西凉铁骑
 python -m dynasty.military --needs
-~~~
-
-## 官制与实际权力
-
-[官制表](docs/offices.md) · [判权、俸禄与调用示例](docs/government.md) · [SQLite 数据库](data/offices.db) · [职权配置](data/offices.csv)
-
-玩家与 AI 按相同的任职规则取得权力。西凉王世袭罔替，掌凉州兵权并自主任免地方官，仍受朝廷节制。
-
-~~~sh
 python -m dynasty.offices --find 枢密院
 python -m dynasty.offices --action 调粮
-python -m dynasty.offices --route 清贵
-~~~
-
-## 设计导航
-
-| 玩法 | 设计章节 |
-| --- | --- |
-| 人物、家族、文武官、升迁与爵位 | [人物与家族](docs/architecture.md#people) · [官僚制度](docs/architecture.md#office) |
-| 产业、经商、财政与技术扩散 | [经济与财政](docs/architecture.md#economy) · [科技](docs/architecture.md#tech) |
-| 后勤、兵权、党争与皇位争夺 | [战争](docs/architecture.md#war) · [政治与继承](docs/architecture.md#court) |
-| 信息差、NPC、操作方式与验收 | [自主决策](docs/architecture.md#ai) · [文字界面](docs/architecture.md#ui) · [旱灾推演](docs/architecture.md#scenario) |
-
-## [十三州 · 143 郡完整地理与产出表](docs/gazetteer.md)
-
-[郡级数据 CSV](data/commanderies.csv) · [数据口径与调用说明](docs/atlas.md)
-
-~~~sh
-python -m dynasty.atlas --area 京兆郡
 python -m dynasty.atlas --product 马 --province 凉州
-~~~
+python -m dynasty.demo
+```
 
-## 查看十三州开局
+</details>
 
-运行 `python -m dynasty.scenario` 查看首都、人口、各州物产与西凉军政安排。[剧本数据](data/zhonghua.json)为下方调粮示例提供有效辖区。
+领域规则放在 `dynasty/`，入口只负责场景与输出。新增行为同时覆盖成功、拒绝与边界测试；史实规则记录适用年代与简化依据，数值记录单位和验收场景。不得提交玩家本机存档。
 
-## 从一笔调粮开始
-
-在项目根目录使用 Python 3.11 运行。原型只依赖标准库。
-
-~~~sh
-python -m dynasty
-python -m unittest discover -s tests -v
-~~~
-
-第 0 日，州仓有粮 1000 石，边仓有粮 100 石。持有州仓调粮授权的官员发运 300 石。第 1 日这批粮仍在途中，第 2 日才可供边仓使用。试着在 `dynasty/__main__.py` 中改变调粮数或授权范围，观察拒绝原因。
-
-底层数据版本为 0.0.6，提供经济与财政数据库、军籍、军令和府兵动员、官制数据库、运行时授权、待遇试算、开局数据和调粮示例。数据均为演示值，另有皇帝视角 Alpha 与独立春荒试玩。长期跨代模拟尚未完成。
-
-## 开发约定
-
-- 领域规则放在 `dynasty/`，入口只编排场景和输出。新增行为同时补成功、拒绝和边界测试。
-- 变更史实规则时记录适用年代、史源与简化之处。修改数值时记录单位和验证场景。
-- 在开发日志顶部记录实际交付、验证方法、已知限制和下一步。规划中的功能单列在路线图中。
+[详细工程规范](docs/architecture/engineering.md) · [开发日志](CHANGELOG.md)

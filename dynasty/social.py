@@ -124,6 +124,18 @@ class Society:
             if post["actor"]:
                 self.assign(seat, post["actor"])
 
+    def register_birth(self, actor):
+        p = self.people[actor]
+        t = self.rows[actor]["personality"]
+        self.wallet[actor] = 0
+        self.sql("INSERT INTO directed_edge VALUES(?,?,?)", actor, C, json.dumps({"忠附": p["loyal"]}))
+        for obj, target, value in zip(OBJECTS,
+            (C, p["faction"], "周氏", "中华帝国", actor, ""),
+            (p["loyal"], t["忠诚倾向"], t["公心"], t["家族观念"], 50, 0), strict=True):
+            self.sql("INSERT INTO allegiance VALUES(?,?,?,?)", actor, obj, target, value)
+        self.link(C, actor, "宗亲", "宗正登记/" + actor)
+        self.db.commit()
+
     def assign(self, seat, a):
         if a == C:
             return
