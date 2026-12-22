@@ -609,44 +609,66 @@ async function appoint(id){
  ${table("候补 官资 出力 组织 财政 统御 廉洁 态度 任命",candidates.map(p=>`<tr><td>${btn(p.name,`data-candidate="${p.id}"`,"link")}</td><td>${grade(p)}</td><td><b class="good">${fit[p.id]}</b></td><td>${p.admin}</td><td>${p.finance}</td><td>${p.war}</td><td>${p.virtue}</td><td>${p.loyal}</td><td>${btn("授职",`data-hire="${id}" data-actor="${p.id}"`,"jade compact")}</td></tr>`).join(""))}`);
 }
 const isRoster=()=>page==="百官名册";
+const workTabs=(items,key,value)=>`<div class="filters work-tabs" role="group" aria-label="分类筛选">${items.map(t=>btn(t,`data-${key}="${t}" aria-pressed="${t===value}"`,t===value?"active":"")).join("")}</div>`;
+function workHeader(section,name,description,aside=""){
+ return `<header class="work-heading"><div><span class="work-kicker">${section}</span><h2>${name}</h2><p>${description}</p></div>${aside}</header>`;
+}
 function searchResults(){
- const match=s=>s.includes(query.trim());
+ const terms=query.trim().split(/\s+/).filter(Boolean);
+ const match=s=>terms.every(term=>s.includes(term));
+ let body,headers,count;
  if(isRoster()){
- const rows=roster().filter(p=>match([p.name,p.home,p.faction,label(p)].join(" "))&&(tab==="全部"||p.kind===tab||tab==="候补"&&p.alive&&p.grade&&!p.post));
- return table("姓名 身份 官资 现任差遣 状态 派系 组织 财政 统御 态度",rows.map(p=>`<tr data-person="${p.id}"><td><span class="roster-identity">${portraitThumbnail(p)}<strong class="good">${escapeGenealogy(p.name)}</strong></span></td><td>${p.kind}</td><td>${grade(p)}</td><td>${label(p)}</td><td>${statusName(p)}</td><td>${p.faction}</td><td>${p.admin}</td><td>${p.finance}</td><td>${p.war}</td><td>${p.loyal}</td></tr>`).join("")||'<tr><td colspan="9">查无此人</td></tr>');
+  const rows=roster().filter(p=>match([p.name,p.home,p.faction,label(p)].join(" "))&&(tab==="全部"||p.kind===tab||tab==="候补"&&p.alive&&p.grade&&!p.post));
+  headers="人物 身份 官资 现任差遣 状态 派系 组织 财政 统御 态度";
+  count=rows.length;
+  body=rows.map(p=>`<tr data-person="${p.id}"><td><button type="button" data-person="${p.id}" class="roster-identity work-person">${portraitThumbnail(p)}<strong>${escapeGenealogy(p.name)}</strong></button></td><td>${p.kind}</td><td>${grade(p)}</td><td>${label(p)}</td><td>${statusName(p)}</td><td>${p.faction}</td><td>${p.admin}</td><td>${p.finance}</td><td>${p.war}</td><td>${p.loyal}</td></tr>`).join("");
+ }else{
+  const seats=Object.values(S.posts).filter(s=>match(s.label+" "+personName(s.actor)+" "+s.area)&&(tab==="全部"||tab==="空缺"&&!s.actor||tab==="州府"&&S.provinces[s.area]||tab==="中枢"&&s.area==="全国"&&!s.force||tab==="军职"&&s.force));
+  headers="差遣 职品 现任 官资 法定权项 操作";
+  count=seats.length;
+  body=seats.map(s=>`<tr><td><strong>${s.label}</strong><small>${s.area}</small></td><td>${s.locked?"超品":S.grades[s.grade]}</td><td>${s.actor?link(s.actor):tag("空缺",true)}</td><td>${s.actor?grade(entry(s.actor)):"—"}</td><td class="work-wrap">${s.rights.join("、")||"—"}</td><td>${s.locked?tag("专属"):btn("任免",`data-seat="${s.id}"`,"jade compact")}</td></tr>`).join("");
  }
- const seats=Object.values(S.posts).filter(s=>match(s.label+personName(s.actor))&&(tab==="全部"||tab==="空缺"&&!s.actor||tab==="州府"&&S.provinces[s.area]||tab==="中枢"&&s.area==="全国"&&!s.force||tab==="军职"&&s.force));
- return table("差遣 职品 现任 官资 法定权项 操作",seats.map(s=>`<tr><td>${s.label}</td><td>${s.locked?"超品":S.grades[s.grade]}</td><td>${link(s.actor)}</td><td>${s.actor?grade(entry(s.actor)):"—"}</td><td>${s.rights.join("、")}</td><td>${s.locked?tag("专属"):btn("任免",`data-seat="${s.id}"`,"jade compact")}</td></tr>`).join("")||'<tr><td colspan="6">没有符合条件的官职</td></tr>');
+ return `<div class="work-results-caption" role="status">匹配 ${count} ${isRoster()?"人":"职"}</div>${count?table(headers,body):'<p class="work-empty">没有匹配结果。请更换关键词或筛选分类。</p>'}`;
 }
 function personnel(){
- return `<section class="card">${title(isRoster()?"人物档案 · "+roster().length+" 人":"官缺与任命",isRoster()?"点击姓名查阅履历":"调任现职者，先卸任原职")}
- <div class="pad filters"><input id="query" placeholder="搜索姓名或差遣" autocomplete="off">
- ${(isRoster()?["全部","文","武","宗室","世家","商贾","候补"]:["全部","中枢","州府","军职","空缺"]).map(t=>btn(t,`data-tab="${t}"`,t===tab?"active":"")).join("")}</div>
+ const rosterPage=isRoster(), total=rosterPage?roster().length:Object.keys(S.posts).length;
+ const caption=`<div class="work-total"><b>${num(total)}</b><small>${rosterPage?"在册人物":"朝廷差遣"}</small></div>`;
+ return `<section class="card work-area work-register">
+ ${workHeader(rosterPage?"人物志":"吏部",rosterPage?"查阅百官与宗室":"查缺、任免、调任",rosterPage?"从名册进入人物档案，查看家族树、权责与履历。":"选择差遣查看法定权项与候补；调任现职者，须先卸原职。",caption)}
+ <div class="work-controls"><label for="query">${rosterPage?"查人物":"查差遣"}<input id="query" type="search" placeholder="${rosterPage?"姓名、籍贯、派系或差遣":"差遣、地名或现任姓名"}" autocomplete="off"></label>
+ ${workTabs(rosterPage?["全部","文","武","宗室","世家","商贾","候补"]:["全部","中枢","州府","军职","空缺"],"tab",tab)}</div>
  <div id="results">${searchResults()}</div></section>`;
 }
 function finance(){
- const b=S.books[0];
- return `<div class="stack"><div class="grid"><section class="card">${title("各库现钱","单位 · 万贯")}<div class="pad">
- ${facts(Object.entries(S.funds).map(([k,v])=>[k,money(v)]).concat([["累计欠付",money(S.arrears)]]))}
- <p>本月售粮收入 ${money(S.sales)} 万贯，奏折净支出 ${money(S.extra)} 万贯。</p>
- ${btn("内库拨补 100 万贯","data-transfer","compact")}
- <p><select id="sellarea">${regions().filter(p=>p.province!=="凉州"&&p.stock>=1000000).map(p=>`<option value="${p.province}">${p.province} · ${money(p.stock)} 万石</option>`).join("")}</select> ${btn("售粮 100 万石","data-sell","compact")}</p>
- <small>每笔收入 90 万贯，民心 −3，每月最多两笔。王府仓粮不参与。</small>
+ const latest=S.books[0], areas=regions().filter(p=>p.province!=="凉州"&&p.stock>=1000000);
+ return `<div class="stack work-area">
+ <section class="card">${workHeader("户部总览","钱粮与度支","现钱、月度收支与积欠分开展示。",`<div class="work-total"><b>${escapeGenealogy(S.policy)}</b><small>现行赋税</small></div>`)}
+ <div class="pad work-balance">${facts(Object.entries(S.funds).map(([k,v])=>[k,money(v)+" 万贯"]).concat([["累计欠付",`<span class="${S.arrears>0?"bad":""}">${money(S.arrears)} 万贯</span>`]]))}</div></section>
+ <div class="grid work-ledgers"><section class="card">${title("库藏调度","本月") }
+ <div class="pad">${facts([["售粮收入",money(S.sales)+" 万贯"],["奏折净支出",money(S.extra)+" 万贯"]])}
+ <div class="work-action"><div><b>内库拨补</b><small>每次拨款 100 万贯，属于内部划拨。</small></div>${btn("拨补 100 万贯","data-transfer","compact jade")}</div>
+ <div class="work-action"><div><label for="sellarea"><b>择仓售粮</b></label><small>每笔售粮 100 万石，收入 90 万贯、民心 −3，每月最多两笔。</small></div>
+ <div class="work-actions"><select id="sellarea" ${areas.length?"":"disabled"}>${areas.map(p=>`<option value="${p.province}">${p.province} · ${money(p.stock)} 万石</option>`).join("")||"<option>暂无可售官仓</option>"}</select> ${btn("售粮",`data-sell ${areas.length?"":"disabled"}`,"compact")}</div></div>
+ <small>王府仓粮不参与售粮。</small>
  </div></section><section class="card">${title("赋税与度支",link(post("户部/户部尚书").actor))}<div class="pad">
- <div class="filters">${["轻徭","常赋","加征"].map(t=>btn(t,`data-policy="${t}"`,S.policy===t?"active":"")).join("")}</div><p>轻徭与加征分别使田商税率系数减、增 6 个百分点，季度民心相应增、减 2 点。户部尚书的财政改革出力影响全国征收效率。</p>
- <p>${btn("任免户部尚书",'data-seat="户部/户部尚书"',"jade compact")}</p>
- <small>月结按合并预算摊付，实收含王府留用，俸饷已含在内。内库拨补和王府补贴属内部划拨。国库与地方余额不足时结转欠款。</small>
+ ${workTabs(["轻徭","常赋","加征"],"policy",S.policy)}
+ <p>轻徭、加征分别使田商税率系数减、增 6 个百分点，季度民心相应增、减 2 点。户部尚书的财政改革出力影响全国征收效率。</p>
+ <div class="work-action"><div><b>户部尚书</b><small>主持田商税征收与财政改革。</small></div>${btn("任免户部尚书",'data-seat="户部/户部尚书"',"jade compact")}</div>
  </div></section></div>
- <section class="card">${title("月度收支", "万贯 / 万石 · 最近两年")}${!b?'<div class="pad">推进到下月，查看首张月报。</div>':table("月份 税收 王府留用 军费应付 常费应付 实付 额外支出 售粮收入 合并净额 欠付 入粮 出粮",S.books.map(r=>`<tr><td>${r.month}</td>${["income","royal","military","expense","paid","extra","sales","net","arrears","rice","grain"].map(k=>`<td class="${r[k]<0?"bad":""}">${money(r[k])}</td>`).join("")}</tr>`).join(""))}</section></div>`;
+ <section class="card">${title("月度收支","最近两年 · 万贯 / 万石")}
+ ${latest?`<div class="pad work-month"><b>最近月结 · ${latest.month}</b>${facts([["税收",money(latest.income)+" 万贯"],["实际支出",money(latest.paid)+" 万贯"],["合并净额",`<span class="${latest.net<0?"bad":"good"}">${money(latest.net)} 万贯</span>`]])}</div>`:""}
+ ${!latest?'<p class="work-empty">推进到下月，查看首张月报。</p>':table("月份 税收 王府留用 军费应付 常费应付 实付 额外支出 售粮收入 合并净额 欠付 入粮 出粮",S.books.map(r=>`<tr><td>${r.month}</td>${["income","royal","military","expense","paid","extra","sales","net","arrears","rice","grain"].map(k=>`<td class="${r[k]<0?"bad":""}">${money(r[k])}</td>`).join("")}</tr>`).join(""))}
+ <p class="pad muted">月结按合并预算摊付；实收含王府留用，俸饷计入支出。内库拨补和王府补贴不算新增收入；余额不足则结转欠款。</p></section></div>`;
 }
 function army(){
  const troops=S.troops.filter(u=>branch==="全部"||u.branch===branch);
- return `<section class="card">${title("全国军籍", "常备军 "+money(S.army.regular)+" 万人")}<div class="pad">
- ${facts([["军马",money(S.army.mounts)+" 万匹"],["年军费",num(S.army.budget_wan_guan)+" 万贯"],["年军粮",money(S.army.ration_kg/1000)+" 万吨"]])}
- <p>西凉铁骑八千，分属河西军与镇羌军，已计入边军。主将军事能力影响季度士气。</p>
- <div class="filters">${["全部","禁军","中央军","边军","水师"].map(t=>btn(t,`data-branch="${t}"`,t===branch?"active":"")).join("")}</div>
- <small>下列为主要番号，地方兵仅计入驻军总数。此版可任将，尚未开放作战。</small></div>
- ${table("番号 军种 在编 主将 士气 职掌 任命",troops.map(u=>`<tr><td>${u.name}</td><td>${u.branch}</td><td>${num(u.strength)}</td><td>${link(post(u.seat).actor)}</td><td>${u.morale}</td><td>${u.mission}</td><td>${btn("任将",`data-seat="${u.seat}"`,"compact")}</td></tr>`).join(""))}</section>`;
+ return `<div class="stack work-area"><section class="card">
+ ${workHeader("枢密军籍","全国军籍","查看主将、在编兵力与士气；当前可任将，未开放作战。",`<div class="work-total"><b>${money(S.army.regular)} 万</b><small>全国常备军</small></div>`)}
+ <div class="pad">${facts([["军马",money(S.army.mounts)+" 万匹"],["年军费",num(S.army.budget_wan_guan)+" 万贯"],["年军粮",money(S.army.ration_kg/1000)+" 万吨"]])}</div></section>
+ <section class="card">${title("各军番号",`<span class="muted">${troops.length} 支 · ${num(sum(troops,u=>u.strength))} 名在编</span>`)}
+ <div class="work-controls">${workTabs(["全部","禁军","中央军","边军","水师"],"branch",branch)}</div>
+ ${troops.length?table("番号 军种 在编 主将 士气 职掌 任命",troops.map(u=>`<tr><td><strong>${u.name}</strong></td><td>${u.branch}</td><td>${num(u.strength)}</td><td>${link(post(u.seat).actor)}</td><td><div class="work-morale"><meter min="0" max="100" value="${u.morale}" aria-label="${u.name}士气"></meter><b>${u.morale}</b></div></td><td class="work-wrap">${u.mission}</td><td>${btn("任将",`data-seat="${u.seat}"`,"compact")}</td></tr>`).join("")):'<p class="work-empty">该军种暂无主要番号。</p>'}
+ <p class="pad muted">西凉铁骑八千，分属河西军与镇羌军，已计入边军。地方兵仅计入驻军总数；主将军事能力影响季度士气。</p></section></div>`;
 }
 function saves(){
  return `<div class="grid"><section class="card">${title("本机存档","每次操作自动保存")}
