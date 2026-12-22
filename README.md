@@ -4,6 +4,8 @@
 
 **[中华帝国开局设定](docs/empire.md)** · **[整体架构设计](docs/architecture.md)** · [工程与数据规范](docs/engineering.md) · [调粮原型](docs/prototype.md) · [开发路线与验收](docs/roadmap.md) · [开发日志](CHANGELOG.md)
 
+**[模拟层级](docs/architecture.md#scale)** · **[结算频率](docs/architecture.md#cadence)**　以郡为最基层的完整模拟单位。县乡保留行政建制和官职，实行简化模拟。
+
 ## [中华帝国经济与财政制度大纲](docs/economy.md)
 
 [经济与财政数据库](data/economy.db) · [接口与运行示例](docs/economy-api.md) · [钱粮分账试算](docs/economy.md#budget) · [西凉财政](docs/economy.md#liang)
