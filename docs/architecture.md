@@ -1,6 +1,6 @@
 # 《庙堂与江湖》整体架构设计
 
-[首页](../README.md) · [已实现的原型](prototype.md) · [工程与数据规范](engineering.md) · [开发路线](roadmap.md) · [开发日志](../CHANGELOG.md)
+[文档索引](README.md) · [首页](../README.md) · [已实现的原型](prototype.md) · [工程与数据规范](engineering.md) · [开发路线](roadmap.md) · [开发日志](../CHANGELOG.md)
 
 > 2026-12-22 设计基线。两个州级试玩版本已交付，见[运行架构](#playable)。底层 0.0.6 已实现[经济与财政](economy-api.md)、[军籍与兵权](military-api.md)、[官制与待遇](government.md)、[州郡数据与产出查询](atlas.md)、[中华帝国开局](empire.md)与按官职授权的调粮示例。下文是目标设计。公式、权重、价格、人物及库存均为可调试算数据，不能用作史料。
 

@@ -1,6 +1,6 @@
 # 工程架构与数据规范
 
-[整体架构](architecture.md) · [原型边界](prototype.md) · [验收路线](roadmap.md)
+[文档索引](README.md) · [整体架构](architecture.md) · [原型边界](prototype.md) · [验收路线](roadmap.md)
 
 本页描述目标接口。当前提供中华帝国剧本加载、[SQLite 官制模板、运行时权限和待遇接口](government.md)、官职授权调粮、[军籍、兵权与动员](military-api.md)和对应测试。按实际需求拆包，不提前引入空服务。
 

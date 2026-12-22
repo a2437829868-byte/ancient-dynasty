@@ -1,6 +1,6 @@
 # 开发路线与验收
 
-[架构](architecture.md) · [开发日志](../CHANGELOG.md)
+[文档索引](README.md) · [架构](architecture.md) · [开发日志](../CHANGELOG.md)
 
 ## 人物系统七阶段与 DOT 交接
 
