@@ -1,5 +1,7 @@
 # 庙堂与江湖 · Ancient Dynasty
 
+[DOT 开发交接与人物系统七阶段路线](docs/roadmap.md)
+
 以个人为视角、家族为延续的古代文字模拟游戏。世界设定为架空的中华帝国，定都直隶长安，天子姓周。十三州共一亿五千万人，西凉王领八千铁骑守边。重点是让官员、商人和军队争用同一批有限资源，让玩家能查明每个结果的来由。
 
 [下载完整项目 ZIP](https://github.com/a2437829868-byte/ancient-dynasty/archive/refs/heads/main.zip) 后解压，按下面的方式启动。[两版对照与数据说明](docs/architecture.md#playable)
