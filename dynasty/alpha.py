@@ -148,6 +148,7 @@ class Session:
         g = self.game
         data = g.characters.detail(a, task)
         data["social"] = g.social.visible(g.emperor, a)
+        data["genealogy"] = g.genealogy.profile(a, g.g.day, g.emperor)
         if debug:
             data["debug"] = g.social.debug(a)
         elif a != g.emperor:

@@ -7,6 +7,7 @@ from .characters import Characters
 from .demo import snapshot
 from .economy import Economy
 from .endowment import SHI
+from .genealogy import Genealogy
 from .military import Military
 from .social import Society
 
@@ -63,6 +64,7 @@ class Reign:
         self.month_hours = 0
         self.migration = 0
         self.social = None
+        self.genealogy = None
         self.social_start = 0
         self.aliases = {}
         self.e = Economy(Military(Government(crown_actor=EMPEROR, king_actor=KING)))
@@ -138,6 +140,7 @@ class Reign:
     def start_society(self):
         self.social_start = len(self.actions)
         self.social = Society(self)
+        self.genealogy = Genealogy(self.people, royal=True)
 
     def upgrade(self):
         self.migration = len(self.actions)
@@ -167,6 +170,8 @@ class Reign:
             self.log("天子驾崩，本局结束。可读取存档或另开新局。")
 
     def close(self):
+        if self.genealogy:
+            self.genealogy.close()
         if self.social:
             self.social.db.close()
         for db in (self.e.db, self.m.db, self.g.db):

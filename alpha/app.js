@@ -23,6 +23,20 @@ const link=id=>id?btn(personName(id),`data-person="${id}"`,"link"):"暂缺";
 const signed=n=>n>0?"+"+n:n;
 let debugView=false;
 const socialTabs=["人际关系","社会身份","恩怨往事","政治归属","承诺与义务","已知情报"];
+const escapeGenealogy=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function genealogyPanel(id,g){
+ const e=escapeGenealogy;
+ const group=(name,rows)=>'<h3>'+name+'</h3>'+(rows.join("")||'<p class="muted">无已知记录</p>');
+ const evidence=r=>'<small>第 '+r.start+' 日起'+(r.stop===null?'':' · 第 '+r.stop+' 日止')+' · '+e(r.source)+'</small>';
+ const member=g.memberships.map(r=>'<div class="item">'+pair(e(r.clan)+(r.branch?' · '+e(r.branch):' · 房支未载'),tag(e(r.legal_status)))+evidence(r)+'</div>');
+ const relative=g.relatives.map(r=>'<div class="item">'+pair(link(r.parent===id?r.child:r.parent),tag(r.kind+(r.parent===id?'子女':'父母')))+'<p>'+e(r.descent)+' · '+e(r.legal_status)+'</p>'+evidence(r)+'</div>');
+ const marriage=g.marriages.map(r=>'<div class="item">'+pair(link(r.spouse_a===id?r.spouse_b:r.spouse_a),tag(e(r.legal_status)))+evidence(r)+'</div>');
+ const ancestors=g.ancestors.map(r=>pair(link(r.person),'上溯 '+r.generation+' 代'));
+ const legal=g.legal_ancestors.filter(r=>!g.ancestors.some(b=>b.person===r.person&&b.generation===r.generation)).map(r=>pair(link(r.person),'上溯 '+r.generation+' 代'));
+ return '<p>只列御前可查的宗籍与亲缘凭据。同姓不等于亲属；无记录不等于没有亲属。</p>'+
+ group("宗族与房支",member)+group("亲子与收养",relative)+group("婚姻",marriage)+
+ group("血缘祖先",ancestors)+group("其他谱系记录（含收养）",legal);
+}
 const openSocial=(id,name,text=name)=>btn(text,'data-social="'+id+'" data-view="'+name+'"',"compact");
 function intelligence(rows){
  return rows.map(([id,author,path,day,arrive,confidence,claim,proof])=>`<div class="item">${pair(link(id),tag(path))}<h3>${claim}</h3><small>第 ${day} 日取证 · 第 ${arrive} 日抵达 · ${personName(author)} · 可信度 ${confidence}% · ${proof}</small></div>`).join("")||'<p class="pad">暂无回报。可从人物的「已知情报」发起调查。</p>';
@@ -48,7 +62,7 @@ function socialPanel(id,x,section){
  if(section==="人际关系")return `<h3>${self?"御前往来":"对天子的态度 · "+p.loyal}</h3><p>御前已知往来 ${z.events.length} 件，已核身份 ${z.roles.length} 条。</p>
  ${can?`<h3>恩赏与问责</h3><label>金额（贯） <input id="amount" type="number" min="1" value="1000"></label><p>内库可用 ${num(S.funds.内库)} 贯 · 每令耗时 1 小时</p><div class="filters">${["日常召见","赏赐财物","当众训斥","许官","赏金","借款"].map(k=>order(k,({赏金:"许诺赏金",借款:"出借银钱"})[k]||k)).join("")}</div><small>召见限在京者。许官限文武候补。许官、赏金与借款均约定 30 日，借款到期次日自动尝试收回。</small>`:""}
  <div class="line"></div>${openSocial(id,"社会身份")} ${openSocial(id,"恩怨往事")} ${openSocial(id,"承诺与义务")}${x.debug?'<h3>调试 · 对天子</h3>'+Object.entries(x.debug.axes).map(([k,v])=>pair(k,v)).join(""):""}`;
- if(section==="社会身份")return doc();
+ if(section==="社会身份")return doc()+'<div class="line"></div>'+btn("查阅宗谱",'data-section="宗谱"',"compact");
  if(section==="恩怨往事")return (x.debug?x.debug.memories.map(m=>`<details><summary>调试 · ${m.claim} · 强度 ${round2(100*m.strength)}%</summary><p>第 ${m.received} 日获知 · ${m.half?m.half+" 日半衰":"终身"} · ${m.source}</p>${Object.entries(m.effects).map(([k,v])=>pair(k,signed(round2(v*m.strength)))).join("")}</details>`).join(""):"")+z.events.map(([d,received,a,b,name,detail,n,proof])=>`<div class="item">${pair(name,tag("第 "+d+" 日"))}<p>${link(a)} → ${link(b)}　${detail} ${n?num(n)+" 贯":""}</p><small>第 ${received} 日获知 · ${proof}</small></div>`).join("")||"尚无已知往事";
  if(section==="政治归属")return `<h3>${p.faction} · ${self?"天子":p.loyal}</h3><p>对君主、皇室、国家、家族、集团及私人恩主分别记录。以下只列已收到的态度判断。</p>${intelligence(inquiry)}${openSocial(id,"已知情报")}${x.debug?`<h3>调试 · 归属与意愿</h3>${x.debug.loyalties.map(([k,b,n])=>pair(k+" · "+(entry(b)?.name||b||"无"),n)).join("")}${Object.entries(x.debug.orders).map(([k,r])=>`<details><summary>${k} · ${r.choice} ${r.score??""}</summary>${Object.entries(r.parts).map(([f,[v,w]])=>pair(f,v+" × "+w+"%")).join("")}${Object.entries(r.context||{}).map(([f,v])=>pair(f,v)).join("")}</details>`).join("")}`:""}`;
  if(section==="承诺与义务")return obligationList(z.terms);
@@ -173,10 +187,11 @@ async function profile(id,section="总览",task=""){
    if(!res.ok)throw Error(x.error);
  }catch(err){notify(err.message);return}
  if(request!==profileRequest)return;
- const groups=["总览","禀赋","能力","性格","健康","日程","任务","成长","履历",...socialTabs];
+ const groups=["总览","禀赋","能力","性格","健康","日程","任务","成长","履历",...socialTabs,"宗谱"];
  const traits=Object.entries(x.traits).map(([k,t])=>`<p>${tag(k)}　${t.target} ${signed(t.delta)}　<small>${t.source} · ${t.rule}${t.expires?" · 剩 "+(t.expires-x.day)+" 日":""}</small></p>`).join("");
  let body="";
- if(socialTabs.includes(section))body=socialPanel(id,x,section);
+ if(section==="宗谱")body=genealogyPanel(id,x.genealogy);
+ else if(socialTabs.includes(section))body=socialPanel(id,x,section);
  else if(!debugView&&id!==S.emperor&&["性格","成长","禀赋"].includes(section))body="<p>尚无可靠的个人记录。</p>"+openSocial(id,"已知情报");
  else if(section==="总览"){
    body=`<div class="row"><h3>${label(p)}</h3>${tag(statusName(p),p.status!=="正常履职")}</div>
