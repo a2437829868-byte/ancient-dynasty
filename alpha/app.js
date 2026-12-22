@@ -44,7 +44,7 @@ function familyPanel(id,g){
  return '<h3>宗正案卷</h3>'+form+(files||'<p class="muted">无已知案卷</p>')+
    '<h3>法定监护</h3>'+(roles||'<p class="muted">无已知记录</p>');
 }
-function genealogyPanel(id,g){
+function genealogyPanel(id,g,h){
  const e=escapeGenealogy;
  const group=(name,rows)=>'<h3>'+name+'</h3>'+(rows.join("")||'<p class="muted">无已知记录</p>');
  const evidence=r=>'<small>第 '+r.start+' 日起'+(r.stop===null?'':' · 第 '+r.stop+' 日止')+' · '+e(r.source)+'</small>';
@@ -53,9 +53,9 @@ function genealogyPanel(id,g){
  const marriage=g.marriages.map(r=>'<div class="item">'+pair(link(r.spouse_a===id?r.spouse_b:r.spouse_a),tag(e(r.legal_status)))+evidence(r)+'</div>');
  const ancestors=g.ancestors.map(r=>pair(link(r.person),'上溯 '+r.generation+' 代'));
  const legal=g.legal_ancestors.filter(r=>!g.ancestors.some(b=>b.person===r.person&&b.generation===r.generation)).map(r=>pair(link(r.person),'上溯 '+r.generation+' 代'));
- return '<p>只列御前可查的宗籍与亲缘凭据。同姓不等于亲属；无记录不等于没有亲属。</p>'+
+ return genealogyTrees(id,h)+familyPanel(id,g)+'<p>只列御前可查的宗籍与亲缘凭据。同姓不等于亲属；无记录不等于没有亲属。</p>'+
  group("宗族与房支",member)+group("亲子与收养",relative)+group("婚姻",marriage)+
- group("血缘祖先",ancestors)+group("其他谱系记录（含收养）",legal)+familyPanel(id,g);
+ group("血缘祖先",ancestors)+group("其他谱系记录（含收养）",legal);
 }
 const openSocial=(id,name,text=name)=>btn(text,'data-social="'+id+'" data-view="'+name+'"',"compact");
 function intelligence(rows){
@@ -220,14 +220,121 @@ function profilePortrait(p,id){
  <path d="M60 119l20 22 20-22m-52 17h15m34 0h15" class="folio-gold"/>${hat}
  </svg><span>${escapeGenealogy(p.name[0])}</span></div>`;
 }
+let genealogyMode="lineage";
+function hierarchyCard(id,context="",view="总览",current=false){
+ const e=escapeGenealogy,p=entry(id),cls="tree-person"+(current?" tree-current":"");
+ if(!p)return `<span class="tree-person tree-vacant"><span>空</span><span><strong>暂无在任</strong><small>${e(context)}</small></span></span>`;
+ return btn(`${portraitThumbnail(p)}<span><strong>${e(p.name)}</strong><small>${e(context||label(p))}</small></span>`,
+    `type="button" data-person="${e(id)}" data-tree-view="${e(view)}" aria-label="${e(p.name+" · "+(context||label(p)))}"`,cls);
+}
+function lineageTree(id,tree){
+ const groups=[-1,0,1].map(n=>tree.nodes.filter(p=>p.generation===n).map(p=>p.id));
+ const labels=["上一代","本人及配偶","下一代"], w=174,h=62,gap=29,step=118, margin=72;
+ const width=Math.max(2,...groups.map(r=>r.length))*(w+gap)+margin, height=groups.length*step+12;
+ const points=new Map();
+ groups.forEach((row,i)=>row.forEach((a,j)=>points.set(a,[
+    margin+(width-margin-(row.length*(w+gap)-gap))/2+(w+gap)*j,25+i*step
+ ])));
+ const e=escapeGenealogy;
+ const lines=tree.edges.map(edge=>{
+   const [a,b]=[points.get(edge.start),points.get(edge.end)];
+   if(!a||!b)return "";
+   const color={"血缘":"blood","收养":"foster","婚姻":"marital"}[edge.kind];
+   if(a[1]===b[1]){
+     const [l,r]=a[0]<b[0]?[a,b]:[b,a], y=l[1]+h/2;
+     return `<path class="${color}" d="M${l[0]+w} ${y}H${r[0]}"><title>${e(edge.kind+" · "+edge.source)}</title></path>`;
+   }
+   const [u,v]=a[1]<b[1]?[a,b]:[b,a], x1=u[0]+w/2,x2=v[0]+w/2,
+      y1=u[1]+h,y2=v[1], mid=(y2+y1)/2+(edge.kind==="收养"?8:-4);
+   return `<path class="${color}" d="M${x1} ${y1}V${mid}H${x2}V${y2}"><title>${e(edge.kind+" · "+edge.source)}</title></path>`;
+ }).join("");
+ const stage=groups.map((row,i)=>{
+    const label=`<span class="tree-tier" style="top:${44+i*step}px">${labels[i]}</span>`;
+    if(!row.length)return label+`<span class="tree-unknown" style="left:${margin+(width-margin)/2-60}px;top:${42+i*step}px">${i===0?"父母未载":i===2?"子女未载":"本人未载"}</span>`;
+    return label+row.map(a=>{
+      const [x,y]=points.get(a);
+      return `<div class="tree-position" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px">${hierarchyCard(a,labelForKin(a,id,tree),"宗谱",a===id)}</div>`;
+    }).join("");
+ }).join("");
+ return '<div class="tree-legend"><span class="blood">血缘</span><span class="marital">婚姻</span><span class="foster">收养</span></div>'+
+   `<div class="tree-viewport" tabindex="0" aria-label="三代家族树"><div class="tree-stage" style="width:${width}px;height:${height}px">
+    <svg class="tree-lines" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" aria-hidden="true">${lines}</svg>
+    ${stage}</div></div><p class="muted">点姓名以该人为中心查看三代。只画有凭据且有效的记录；未知不补造。</p>`;
+}
+function labelForKin(actor,focus,tree){
+ const who=entry(actor), title=who?label(who):"";
+ if(actor===focus)return title+" · 当前人物";
+ const here=tree.edges.filter(r=>(r.start===actor&&r.end===focus)||(r.end===actor&&r.start===focus));
+ const types=[...new Set(here.map(r=>r.kind==="婚姻"?"配偶":r.kind+(r.start===actor?"父母":"子女")))];
+ return [types.join("、"),title].filter(Boolean).join(" · ");
+}
+function clanTree(clans,id){
+ const e=escapeGenealogy;
+ if(!clans.length)return '<p class="tree-unknown-block">未有可查的在籍宗族。不会按同姓补宗籍。</p>';
+ return '<div class="tree-viewport clan-viewport" tabindex="0" aria-label="宗籍与房支树">'+clans.map(c=>
+   `<details open class="tree-branch"><summary>${e(c.name)} <small>宗族</small></summary><div class="tree-children">`+
+   c.groups.map(g=>`<details class="tree-branch" ${g.members.includes(id)?"open":""}><summary>${e(g.name)} <small>${g.members.length} 人</small></summary>
+   <div class="tree-card-grid">${g.members.map(a=>hierarchyCard(a,"", "宗谱", a===id)).join("")}</div></details>`).join("")+"</div></details>").join("")+
+   '</div><p class="muted">这里只展示登记过的宗籍与房支。不连血缘线；房支未载表示未知。</p>';
+}
+function genealogyTrees(id,x){
+ return `<section class="folio-box tree-box"><div class="folio-title"><h3>家族树</h3><div class="folio-shortcuts" aria-label="宗谱视图">
+  ${btn("三代家族树",'type="button" data-gene-tree="lineage"', "compact")}
+  ${btn("宗籍与房支",'type="button" data-gene-tree="clans"', "compact")}
+ </div></div><div id="genealogyTree">${genealogyMode==="clans"?clanTree(x.clans,id):lineageTree(id,x.family)}</div></section>`;
+}
+function governmentTree(id,g){
+ const e=escapeGenealogy, p=entry(id), a=post(p.post)?.area;
+ const officeNodes=items=>items.map(s=>hierarchyCard(s.person,s.title,"政权树",s.person===id)).join("");
+ const reportNodes=rows=>rows.map(r=>hierarchyCard(r.person,r.role+" · "+r.basis,"政权树")).join("");
+ const reports=`<section class="folio-box tree-box"><h3>当前人物 · 有凭据的直属关系</h3>
+   <div class="report-tree"><div><h4>直属上级</h4><div class="tree-card-grid">${reportNodes(g.superiors)||'<span class="muted">无在任的已知上级</span>'}</div></div>
+   <div><h4>当前人物</h4><div class="tree-card-grid">${hierarchyCard(id,"","政权树",true)}</div></div>
+   <div><h4>直属属官与部将</h4><div class="tree-card-grid">${reportNodes(g.reports)||'<span class="muted">无在任的已知直属下级</span>'}</div></div></div>
+   <small>此处取现任差遣、军籍记载，不以同州、同僚或任命签发人推断上下级。</small></section>`;
+ const provinces=g.territories.map(r=>`<details class="tree-branch" ${a&&(a===r.id||a.startsWith(r.id+"/"))?"open":""}>
+    <summary>${e(r.name)} · ${e(r.kind)} <small>${r.counties.length} 郡</small></summary>
+    <div class="tree-children"><div class="tree-card-grid">${hierarchyCard(r.head,r.mandate?r.mandate.peer+" · 王府主位":"州级主官","政权树",r.head===id)}</div>
+    ${r.mandate?'<p class="muted">世袭封域，非独立属国；西凉军政权来自特别敕授，朝廷可以逐项节制。</p>':""}
+    <details class="tree-branch" open><summary>州级差遣 <small>辖区相同不等于直属</small></summary><div class="tree-card-grid">${officeNodes(r.offices)||'<small>暂无差遣记录</small>'}</div></details>
+    <details class="tree-branch"><summary>下辖郡域 <small>现有疆区，不是属国</small></summary>
+      <div class="tree-children tree-county-list">${r.counties.map(c=>c.offices.length?
+      `<details class="tree-branch"><summary>${e(c.name)}</summary><div class="tree-card-grid">${officeNodes(c.offices)}</div></details>`:
+      `<div class="tree-area"><strong>${e(c.name)}</strong><small>本局无在册郡级差遣</small></div>`).join("")}</div></details></div></details>`).join("");
+ return reports+`<section class="folio-box tree-box"><h3>政权与行政疆域树</h3><p>${e(g.note)}</p>
+   <div class="tree-viewport realm-viewport" tabindex="0" aria-label="帝国、州域及郡域">
+   <details open class="tree-branch"><summary>${e(g.empire.name)} · 帝国朝廷</summary><div class="tree-children">
+   <div class="tree-card-grid">${hierarchyCard(g.empire.ruler,"天子","政权树",g.empire.ruler===id)}</div>
+   <details class="tree-branch"><summary>中央与宿卫差遣 <small>${g.central.length} 席</small></summary><div class="tree-card-grid">${officeNodes(g.central)}</div></details>
+   ${provinces}</div></details></div></section>`;
+}
+function authorityPanel(h){
+ const e=escapeGenealogy;
+ const duties=h.duty.label?`<p><strong>${e(h.duty.label)}</strong> · ${e(h.duty.name||"未接入独立日常任务")}</p>`:"<p>没有现任差遣。</p>";
+ const mandate=h.mandate?`<p class="folio-force">${e(h.mandate.peer)} · 世袭爵位；${e(h.mandate.territory)}治权另由特别敕授，受朝廷节制。
+   在册${e(h.mandate.troops)} ${num(h.mandate.strength)} 骑 · ${h.mandate.troop_active?"现行统领权":"统领权当前不生效"} ·
+   ${h.mandate.staff_active?"现行地方任免权":"地方任免权当前不生效"}</p>`:"";
+ const command=h.commands.map(c=>`<div class="item">${pair(e(c.action),tag(c.ready?"天子可办理":"暂不可办理",!c.ready))}
+ <p>${e(c.description)}</p>${c.ready?(c.route==="节制"?openSocial(S.prince,"互动","查看西凉王节制"):`<span class="folio-shortcuts">${navBtn(c.route,"前往"+c.route)} ${c.route==="御前奏折"?navBtn("钱粮财政","查看钱粮政务")+profileSection("查宗正案卷","宗谱"):""}</span>`):`<small>${e(c.reason)}</small>`}</div>`).join("");
+ const rows=h.appointments.map(t=>`<section class="folio-box tree-box"><div class="folio-title"><h3>${e(t.title)} · ${e(t.mode)}</h3>${tag(e(t.scope))}</div>
+    <p>${e(t.description||"以实际任命条目为准。")}</p><small>任命 #${t.id} · 第 ${t.start} 日起 · ${t.issuer?"签发："+e(personName(t.issuer)):"开局在册任命"}</small>
+    ${t.rights.map(r=>`<div class="authority-right"><div>${pair(e(r.action),tag(e(r.state),r.state!=="生效"))}<small>${e(r.reason)}</small></div>
+    <div><b>${e(r.workflow)}</b><p>${e(r.description)}</p></div></div>`).join("")||'<p class="muted">此位无独立法定权项。</p>'}</section>`).join("");
+ const examples=h.examples.map(r=>`<details class="folio-box tree-box"><summary>制度对照：${e(r.title)}</summary><p>${e(r.explanation)}</p>${r.rights.map(a=>pair(e(a.action),tag(e(a.workflow)))).join("")}</details>`).join("");
+ return `<section class="folio-box tree-box"><div class="folio-title"><h3>岗位职责</h3>${profileSection("查看政权树","政权树")}</div>
+   ${duties}<p>${e(h.duty.description)}</p>${mandate}
+   <small>爵位、官资和名衔不等于实权；实权按现任差遣、授权范围与节制令列出。</small></section>
+   ${command?`<section class="folio-box tree-box"><h3>我能办理的天子政务</h3>${command}<small>这里是进入已有政务的入口，提交时仍逐案复核时间、目标、库存等条件。</small></section>`:
+   '<section class="folio-box tree-box"><h3>此人并非当前玩家</h3><p>下面是人物自己的法定权力，不是可以代其执行的按钮。天子对其可做的事见「互动」。</p></section>'}
+   ${rows||'<section class="folio-box tree-box"><h3>现行任命与权力</h3><p class="muted">没有生效的任命记录。仅有爵位、身份或官资不产生普通行政权。</p></section>'}${examples}`;
+}
+
 function profileOverview(id,p,s,x){
  const e=escapeGenealogy;
  const king=id===S.prince;
  const active=p.alive&&p.status!=="失能";
- const rights=(s?.rights||[]).map(k=>{
-   const limited=king&&!S.king.includes(k);
-   return tag(e(k)+(limited?" · 已节制":active?"":" · 暂停"),limited||!active);
- }).join(" ");
+ const rights=x.hierarchy.authority.appointments.flatMap(t=>t.rights).map(k=>
+   tag(e(k.action)+(k.state==="生效"?"":" · "+e(k.state)),k.state!=="生效")).join(" ");
  const troop=S.troops.find(t=>t.seat===p.post);
  const force=king?(!active?"西凉铁骑 · 暂停履职":S.king.includes("统领西凉铁骑")?
   "西凉铁骑 · 八千骑，分属河西军与镇羌军":"西凉铁骑 · 朝廷已节制直接统领权"):
@@ -256,7 +363,7 @@ function profileOverview(id,p,s,x){
  const docket=x.social.events.slice(0,2).map(([d,,a,b,what,note])=>
    `<li><small>第 ${d} 日</small><strong>${e(what)}</strong><span>${link(a)} → ${link(b)}</span>${note?`<p>${e(note)}</p>`:""}</li>`).join("");
  return `<div class="folio-summary">
-  <section class="folio-box"><div class="folio-title"><h3>实权与差遣</h3>${tag(e(s?.area||"未授差遣"))}</div>
+  <section class="folio-box"><div class="folio-title"><h3>实权与差遣</h3>${profileSection("权责详情","权责")}</div>
    <p class="folio-duty">${e(s?.label||"无现任差遣")}</p>
    ${king?'<small>王爵世袭 · 朝廷保留节制权</small>':""}
    <div class="folio-rights">${rights||'<span class="muted">无可查权项</span>'}</div>
@@ -267,7 +374,7 @@ function profileOverview(id,p,s,x){
    <dt>官资</dt><dd>${e(grade(p))}</dd><dt>年化俸给</dt><dd>${num(p.pay/1000)} 贯 · ${num(p.rice)} 石</dd></dl>
    <small>态度只取已收情报，未探明不等于不忠。</small></section>
   <section class="folio-box folio-wide"><div class="folio-title"><h3>他身边的人</h3>
-    <div class="folio-shortcuts">${profileSection("查宗谱","宗谱")}${profileSection("查关系","关系")}</div></div>
+    <div class="folio-shortcuts">${profileSection("查看家族树","宗谱")}${profileSection("查看政权树","政权树")}${profileSection("查关系","关系")}</div></div>
    <div class="folio-network">
     ${relationGroup("宗亲与家属",kin,"无已知宗亲或家属")}
     ${relationGroup("属官与部将",staff,"无可查直属关系")}
@@ -299,16 +406,18 @@ async function profile(id,section="总览",task=""){
    if(!res.ok)throw Error(x.error);
  }catch(err){notify(err.message);return}
  if(request!==profileRequest)return;
- const page=["总览","宗谱","履历","互动"].includes(section)?section:detailSections.includes(section)||section==="详情"?"详情":"关系";
+ const page=section==="权责"?"总览":["总览","宗谱","履历","互动"].includes(section)?section:detailSections.includes(section)||section==="详情"?"详情":"关系";
  const view=section==="详情"?"能力":section==="关系"?"社会身份":section;
  const primary=["总览","关系","宗谱","履历","详情","互动"];
- const secondary=page==="关系"?relationSections:page==="详情"?detailSections:[];
+ const secondary=page==="关系"?[...relationSections,"政权树"]:page==="详情"?detailSections:[];
  const e=escapeGenealogy;
  let body="";
  section=view;
  if(section==="总览")body=profileOverview(id,p,s,x);
  else if(section==="互动")body=profileInteractions(id,p,s,x);
- else if(section==="宗谱")body=genealogyPanel(id,x.genealogy);
+ else if(section==="宗谱")body=genealogyPanel(id,x.genealogy,x.hierarchy);
+ else if(section==="政权树")body=governmentTree(id,x.hierarchy.government);
+ else if(section==="权责")body=authorityPanel(x.hierarchy.authority);
  else if(socialTabs.includes(section))body=socialPanel(id,x,section);
  else if(!debugView&&id!==S.emperor&&["性格","成长","禀赋"].includes(section))body="<p>尚无可靠的个人记录。</p>"+openSocial(id,"已知情报");
  else if(section==="禀赋"){
@@ -375,6 +484,16 @@ async function profile(id,section="总览",task=""){
    display("行政");
  }
  if($("taskName"))$("taskName").onchange=e=>profile(id,"任务",e.target.value);
+ if($("genealogyTree")){
+   const modes=[...dossier.querySelectorAll("[data-gene-tree]")];
+   const chooseMode=mode=>{
+     genealogyMode=mode;
+     modes.forEach(b=>{b.classList.toggle("current",mode===b.dataset.geneTree);b.setAttribute("aria-pressed",String(mode===b.dataset.geneTree))});
+     $("genealogyTree").innerHTML=mode==="clans"?clanTree(x.hierarchy.clans,id):lineageTree(id,x.hierarchy.family);
+   };
+   modes.forEach(b=>b.onclick=()=>chooseMode(b.dataset.geneTree));
+   chooseMode(genealogyMode);
+ }
  if($("familyForm")){
    const form=$("familyForm"), other=form.elements.other, op=form.elements.op;
    const sync=()=>{
@@ -565,7 +684,7 @@ document.addEventListener("click",e=>{
  else if(d.paper)paper(+d.paper);
  else if(d.answer)act({kind:"decide",id:+d.answer,choice:+d.choice});
  else if(d.candidate){returnSeat=$("panel").querySelector("[data-hire]").dataset.hire;profile(d.candidate,"任务",post(returnSeat).task)}
- else if(d.person){returnSeat=null;profile(d.person)}
+ else if(d.person){returnSeat=null;profile(d.person,d.treeView||"总览")}
  else if(d.seat)appoint(d.seat);
  else if(d.tab){tab=d.tab;render()}
  else if(d.branch){branch=d.branch;render()}

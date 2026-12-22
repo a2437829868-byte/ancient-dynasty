@@ -202,3 +202,39 @@ dialog:has(#dossier){width:min(930px,95vw);padding:18px 22px 22px}
 .family-form{display:grid;gap:.65rem;margin:.7rem 0 1rem;padding:.8rem;border:1px solid var(--line,#c9bca3);border-radius:6px}
 .family-form label:not(.family-attest){display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
 .family-form label[hidden]{display:none}.family-form .family-attest{display:flex;gap:.5rem;align-items:flex-start}.family-form button{justify-self:start}
+
+/* Tree views scroll within the existing fixed dossier. SVG lines carry no interaction. */
+.tree-box{margin:0 0 12px;min-width:0}
+.tree-box .folio-shortcuts button.current{background:#285348;color:#fff6df}
+.tree-viewport{max-width:100%;max-height:420px;overflow:auto;overscroll-behavior:contain;
+ border:1px solid #d5cbb4;border-radius:5px;background:#f3f1e5;scrollbar-gutter:stable}
+.tree-stage{position:relative;isolation:isolate;background:repeating-linear-gradient(to bottom,#f5f2e6 0 115px,#e8e0ca 115px 116px,#f5f2e6 116px 118px)}
+.tree-lines,.tree-position,.tree-tier,.tree-unknown{position:absolute}
+.tree-lines{inset:0;pointer-events:none}.tree-lines path{fill:none;stroke-width:2}
+.tree-lines .blood{stroke:#356a55}.tree-lines .foster{stroke:#9a682f;stroke-dasharray:5 3}
+.tree-lines .marital{stroke:#8a5155;stroke-width:3}
+.tree-tier{left:9px;max-width:62px;color:#405d51;font-weight:700;font-size:12px}
+.tree-unknown,.tree-unknown-block{color:#6f695b;border:1px dashed #b3a78f;border-radius:3px;padding:7px 10px}
+.tree-person{width:100%;height:100%;min-height:57px;text-align:left;display:grid;align-items:center;
+ grid-template-columns:34px minmax(0,1fr);gap:7px;padding:6px 7px;border:1px solid #c9c4b0;background:#fdfaf0;border-radius:5px;color:#254a3d}
+.tree-person strong,.tree-person small{display:block;line-height:1.32;overflow-wrap:anywhere}
+.tree-person small{color:#695e4f;font-size:11px}.tree-current{border:2px solid #537a65;background:#e8efe2}
+.tree-person:focus-visible,.tree-viewport:focus-visible,.tree-branch summary:focus-visible{outline:2px solid #ae7b41;outline-offset:2px}
+.tree-vacant>span:first-child{display:grid;place-items:center;background:#e8e4d6;height:34px;color:#77694d}
+.tree-legend{display:flex;gap:16px;margin:4px 0 7px;flex-wrap:wrap}
+.tree-legend span{display:inline-flex;align-items:center;gap:5px;font-size:.83em}
+.tree-legend span::before{content:"";width:21px;border-top:2px solid #356a55}
+.tree-legend .marital::before{border-top:3px solid #8a5155}
+.tree-legend .foster::before{border-top:2px dashed #9a682f}
+.clan-viewport,.realm-viewport{padding:8px}
+.tree-branch>summary{cursor:pointer;padding:6px 8px;color:#284f42;font-weight:700}
+.tree-branch>summary small{color:#6d6554;margin-inline-start:.5em;font-weight:400}
+.tree-children{margin-inline-start:13px;border-inline-start:1px solid #ada98b;padding-inline-start:9px}
+.tree-card-grid,.tree-county-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));gap:5px;margin:6px 0}
+.tree-card-grid{grid-template-columns:repeat(auto-fill,minmax(min(165px,100%),1fr))}
+.tree-area{padding:5px;background:#ede8d9;border-radius:4px}.tree-area small{display:block}
+.report-tree{margin:6px 0 9px;border-inline-start:2px solid #948e71;padding-inline-start:10px}
+.report-tree h4{margin:4px 0;color:#4b533f}
+.authority-right{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:11px;border-top:1px solid #e2dbc8;padding:7px 0}
+.authority-right p{margin:2px 0}.authority-right b{color:#405f50}
+@media(max-width:600px){.tree-viewport{max-height:340px}.authority-right{grid-template-columns:1fr;gap:3px}}

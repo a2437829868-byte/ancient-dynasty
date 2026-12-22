@@ -10,6 +10,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
+from .hierarchy import dossier_hierarchy
 from .reign import Reign, date
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -170,6 +171,7 @@ class Session:
         data["social"] = g.social.visible(g.emperor, a)
         data["genealogy"] = g.genealogy.profile(a, g.g.day, g.emperor)
         data["genealogy"]["family"] = g.family.visible(a)
+        data["hierarchy"] = dossier_hierarchy(g, a, g.emperor, data["genealogy"], data["social"]["roles"])
         if debug:
             data["debug"] = g.social.debug(a)
         elif a != g.emperor:

@@ -20,7 +20,7 @@
 
 ### 皇帝视角 Alpha（推荐）
 
-1. [下载家族事件试玩 ZIP](https://github.com/a2437829868-byte/ancient-dynasty/archive/refs/heads/phase3-character-names.zip) 并解压。
+1. [下载家族事件试玩 ZIP](https://github.com/a2437829868-byte/ancient-dynasty/archive/refs/heads/character-hierarchy-ui.zip) 并解压。
 2. 安装 Python 3.11。
 3. Windows 双击 [start-alpha.cmd](start-alpha.cmd)，或在项目根目录运行：
 
@@ -28,7 +28,7 @@
 python -m dynasty.alpha
 ```
 
-浏览器访问 <http://127.0.0.1:8767/>。可以批阅奏折、任免文武官员、调整税制、查看月报及人物档案。宗室人物的「宗谱」页可[登记和查阅宗正案卷](docs/systems/genealogy.md)。支持按日、旬、月与自动推进，使用本机独立存档。
+浏览器访问 <http://127.0.0.1:8767/>。可以批阅奏折、任免文武官员、调整税制、查看月报及人物档案。人物档案可查三代家族树、政权与直属树及现行权责；宗室的「宗谱」页仍可[登记和查阅宗正案卷](docs/systems/genealogy.md)。支持按日、旬、月与自动推进，使用本机独立存档。
 
 [玩法手册](docs/play/alpha.md) · [人物档案](alpha/characters.png) · [御前交互](alpha/society.png)
 
