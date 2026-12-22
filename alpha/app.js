@@ -221,11 +221,11 @@ function profilePortrait(p,id){
  </svg><span>${escapeGenealogy(p.name[0])}</span></div>`;
 }
 let genealogyMode="lineage";
-function hierarchyCard(id,context="",view="总览",current=false){
+function hierarchyCard(id,context="",view="总览",current=false,description=""){
  const e=escapeGenealogy,p=entry(id),cls="tree-person"+(current?" tree-current":"");
  if(!p)return `<span class="tree-person tree-vacant"><span>空</span><span><strong>暂无在任</strong><small>${e(context)}</small></span></span>`;
  return btn(`${portraitThumbnail(p)}<span><strong>${e(p.name)}</strong><small>${e(context||label(p))}</small></span>`,
-    `type="button" data-person="${e(id)}" data-tree-view="${e(view)}" aria-label="${e(p.name+" · "+(context||label(p)))}"`,cls);
+    `type="button" data-person="${e(id)}" data-tree-view="${e(view)}" aria-label="${e(p.name+" · "+(context||label(p)))}"${description?` title="${e(description)}"`:""}`,cls);
 }
 function lineageTree(id,tree){
  const groups=[-1,0,1].map(n=>tree.nodes.filter(p=>p.generation===n).map(p=>p.id));
@@ -286,9 +286,15 @@ function genealogyTrees(id,x){
 function governmentTree(id,g){
  const e=escapeGenealogy, p=entry(id), a=post(p.post)?.area;
  const officeNodes=items=>items.map(s=>hierarchyCard(s.person,s.title,"政权树",s.person===id)).join("");
- const reportNodes=rows=>rows.map(r=>hierarchyCard(r.person,r.role+" · "+r.basis,"政权树")).join("");
+ const reportNodes=(rows,upstream=false)=>rows.map(r=>{
+   const person=entry(r.person);
+   // 来源差遣属于该统属关系中的下级，不一定是当前这张卡片的人。
+   const ownTitle=upstream?(person?label(person):""):r.basis;
+   return hierarchyCard(r.person,[r.role,ownTitle].filter(Boolean).join(" · "),"政权树",false,
+      upstream&&r.basis?"统属依据："+r.basis:"");
+ }).join("");
  const reports=`<section class="folio-box tree-box"><h3>当前人物 · 有凭据的直属关系</h3>
-   <div class="report-tree"><div><h4>直属上级</h4><div class="tree-card-grid">${reportNodes(g.superiors)||'<span class="muted">无在任的已知上级</span>'}</div></div>
+   <div class="report-tree"><div><h4>直属上级</h4><div class="tree-card-grid">${reportNodes(g.superiors,true)||'<span class="muted">无在任的已知上级</span>'}</div></div>
    <div><h4>当前人物</h4><div class="tree-card-grid">${hierarchyCard(id,"","政权树",true)}</div></div>
    <div><h4>直属属官与部将</h4><div class="tree-card-grid">${reportNodes(g.reports)||'<span class="muted">无在任的已知直属下级</span>'}</div></div></div>
    <small>此处取现任差遣、军籍记载，不以同州、同僚或任命签发人推断上下级。</small></section>`;
