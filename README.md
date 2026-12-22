@@ -4,6 +4,10 @@
 
 **[中华帝国开局设定](docs/empire.md)** · **[整体架构设计](docs/architecture.md)** · [工程与数据规范](docs/engineering.md) · [调粮原型](docs/prototype.md) · [开发路线与验收](docs/roadmap.md) · [开发日志](CHANGELOG.md)
 
+## [中华帝国经济与财政制度大纲](docs/economy.md)
+
+第一稿涵盖人口、土地、产业、郡市、商路、金融和财政。可直接查看[钱粮分账试算](docs/economy.md#budget)与[西凉财政待定项](docs/economy.md#liang)。当前版本尚未实现经济数据库。
+
 ## [中华帝国军制大纲](docs/military.md)
 
 已批准的设计涵盖 90 万常备军、150 万府兵、[十三州驻军](docs/military.md#map)、[军饷与军费](docs/military.md#pay)和[军事权限](docs/military.md#command)。军籍、兵权、动员与军费试算已可调用。
